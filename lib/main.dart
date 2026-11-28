@@ -1,122 +1,610 @@
+import 'dart:math';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:permission_handler/permission_handler.dart' as permissions;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'screens/splash_screen.dart';
+import 'theme/app_colors.dart';
 
-void main() {
-  runApp(const MyApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Lock to portrait orientation.
+  await SystemChrome.setPreferredOrientations([
+    DeviceOrientation.portraitUp,
+    DeviceOrientation.portraitDown,
+  ]);
+
+  // Immersive sticky: hides status bar and navigation bar.
+  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+
+  // Make system bars transparent so splash colours bleed edge-to-edge.
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      systemNavigationBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.light,
+      systemNavigationBarIconBrightness: Brightness.light,
+    ),
+  );
+
+  final playerStore = PlayerStore();
+  await playerStore.initialize();
+
+  runApp(DiscoverHimalayaApp(playerStore: playerStore));
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class DiscoverHimalayaApp extends StatefulWidget {
+  final PlayerStore? playerStore;
 
-  // This widget is the root of your application.
+  const DiscoverHimalayaApp({super.key, this.playerStore});
+
+  @override
+  State<DiscoverHimalayaApp> createState() => _DiscoverHimalayaAppState();
+}
+
+class _DiscoverHimalayaAppState extends State<DiscoverHimalayaApp> {
+  late final PlayerStore _playerStore;
+  late final bool _ownsStore;
+
+  @override
+  void initState() {
+    super.initState();
+    _ownsStore = widget.playerStore == null;
+    _playerStore = widget.playerStore ?? PlayerStore();
+    if (_ownsStore) {
+      _playerStore.initialize();
+    }
+  }
+
+  @override
+  void dispose() {
+    if (_ownsStore) {
+      _playerStore.dispose();
+    }
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Flutter Demo',
-      theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+    return PlayerScope(
+      notifier: _playerStore,
+      child: MaterialApp(
+        title: 'Discover Himalaya',
+        debugShowCheckedModeBanner: false,
+
+        // ── Misty Highlands Material 3 theme ──────────────────────────────
+        themeMode: ThemeMode.dark,
+        theme: _buildTheme(),
+        darkTheme: _buildTheme(),
+
+        home: const SplashScreen(),
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
     );
   }
-}
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
+  ThemeData _buildTheme() {
+    final colorScheme = ColorScheme.dark(
+      primary: AppColors.himalayanGreen,
+      onPrimary: AppColors.fogWhite,
+      primaryContainer: AppColors.mountainPine,
+      onPrimaryContainer: AppColors.fogWhite,
+      secondary: AppColors.mistySage,
+      onSecondary: AppColors.deepForest,
+      secondaryContainer: AppColors.mountainMist,
+      onSecondaryContainer: AppColors.deepForest,
+      tertiary: AppColors.goldenSun,
+      onTertiary: AppColors.deepForest,
+      error: AppColors.terracotta,
+      onError: AppColors.fogWhite,
+      surface: AppColors.deepForest,
+      onSurface: AppColors.fogWhite,
+      onSurfaceVariant: AppColors.cloudGrey,
+      surfaceContainer: AppColors.mountainPine,
+      outline: AppColors.mountainMist,
+      outlineVariant: AppColors.mountainMist.withValues(alpha: 0.3),
+    );
 
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
+    return ThemeData(
+      useMaterial3: true,
+      colorScheme: colorScheme,
+      scaffoldBackgroundColor: AppColors.deepForest,
+      fontFamily: 'Plus Jakarta Sans',
 
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
-
-  @override
-  State<MyHomePage> createState() => _MyHomePageState();
-}
-
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
-
-  void _incrementCounter() {
-    setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
-    return Scaffold(
-      appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
-      ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
-        child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
-          children: [
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-          ],
+      // App bar: fully transparent, edge-to-edge
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Colors.transparent,
+        foregroundColor: AppColors.fogWhite,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        systemOverlayStyle: SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: Brightness.light,
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
+
+      // Cards
+      cardTheme: CardThemeData(
+        color: AppColors.mountainPine,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(
+            color: AppColors.mountainMist.withValues(alpha: 0.25),
+            width: 1,
+          ),
+        ),
+      ),
+
+      // Elevated buttons
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AppColors.himalayanGreen,
+          foregroundColor: AppColors.fogWhite,
+          elevation: 0,
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+          textStyle: const TextStyle(
+            fontFamily: 'Plus Jakarta Sans',
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.5,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+      ),
+
+      // Outlined buttons
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.fogWhite,
+          side: BorderSide(
+            color: AppColors.mountainMist.withValues(alpha: 0.6),
+            width: 1.5,
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+          textStyle: const TextStyle(
+            fontFamily: 'Plus Jakarta Sans',
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+      ),
+
+      // Text buttons
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.mistySage,
+          textStyle: const TextStyle(
+            fontFamily: 'Plus Jakarta Sans',
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+
+      // Dialogs
+      dialogTheme: DialogThemeData(
+        backgroundColor: AppColors.mountainPine,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+        ),
+      ),
+
+      // Bottom sheet
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: AppColors.mountainPine,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+      ),
+
+      // Progress indicators
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        color: AppColors.himalayanGreen,
+        linearTrackColor: AppColors.mountainPine,
+      ),
+
+      // Dividers
+      dividerTheme: DividerThemeData(
+        color: AppColors.mountainMist.withValues(alpha: 0.2),
+        thickness: 1,
+      ),
+
+      // Icons
+      iconTheme: const IconThemeData(
+        color: AppColors.mistySage,
+        size: 24,
       ),
     );
+  }
+}
+
+// ============================================================================
+// STRUCTURED PLAYER DATA MODELS & LOCAL STORE (Supabase-ready)
+// ============================================================================
+
+/// Immutable representation of the player's identity, XP and mock stats.
+class PlayerProfile {
+  final String name;
+  final int level;
+  final String title;
+  final int currentXp;
+  final int nextLevelXp;
+  final int missionsPlayed;
+  final int missionsCompleted;
+  final List<AchievementItem> achievements;
+  final List<RecentAdventureItem> recentAdventures;
+
+  const PlayerProfile({
+    required this.name,
+    required this.level,
+    required this.title,
+    required this.currentXp,
+    required this.nextLevelXp,
+    required this.missionsPlayed,
+    required this.missionsCompleted,
+    required this.achievements,
+    required this.recentAdventures,
+  });
+
+  double get levelProgress =>
+      nextLevelXp > 0 ? (currentXp / nextLevelXp).clamp(0.0, 1.0) : 0.0;
+
+  String get avatarInitial {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return 'P';
+    return trimmed[0].toUpperCase();
+  }
+
+  PlayerProfile copyWith({
+    String? name,
+    int? level,
+    String? title,
+    int? currentXp,
+    int? nextLevelXp,
+    int? missionsPlayed,
+    int? missionsCompleted,
+    List<AchievementItem>? achievements,
+    List<RecentAdventureItem>? recentAdventures,
+  }) {
+    return PlayerProfile(
+      name: name ?? this.name,
+      level: level ?? this.level,
+      title: title ?? this.title,
+      currentXp: currentXp ?? this.currentXp,
+      nextLevelXp: nextLevelXp ?? this.nextLevelXp,
+      missionsPlayed: missionsPlayed ?? this.missionsPlayed,
+      missionsCompleted: missionsCompleted ?? this.missionsCompleted,
+      achievements: achievements ?? this.achievements,
+      recentAdventures: recentAdventures ?? this.recentAdventures,
+    );
+  }
+
+  /// Structured serializer ready for future Supabase table mapping.
+  Map<String, dynamic> toMap() => {
+        'name': name,
+        'level': level,
+        'title': title,
+        'current_xp': currentXp,
+        'next_level_xp': nextLevelXp,
+        'missions_played': missionsPlayed,
+        'missions_completed': missionsCompleted,
+      };
+}
+
+class AchievementItem {
+  final String id;
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final bool isUnlocked;
+
+  const AchievementItem({
+    required this.id,
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.isUnlocked,
+  });
+}
+
+class RecentAdventureItem {
+  final String id;
+  final String title;
+  final String region;
+  final bool isCompleted;
+  final int xpEarned;
+  final String relativeTime;
+
+  const RecentAdventureItem({
+    required this.id,
+    required this.title,
+    required this.region,
+    required this.isCompleted,
+    required this.xpEarned,
+    required this.relativeTime,
+  });
+}
+
+class PlayerPreferences {
+  final bool notificationsEnabled;
+  final bool soundEffectsEnabled;
+  final bool hapticFeedbackEnabled;
+
+  const PlayerPreferences({
+    this.notificationsEnabled = true,
+    this.soundEffectsEnabled = true,
+    this.hapticFeedbackEnabled = true,
+  });
+
+  PlayerPreferences copyWith({
+    bool? notificationsEnabled,
+    bool? soundEffectsEnabled,
+    bool? hapticFeedbackEnabled,
+  }) {
+    return PlayerPreferences(
+      notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
+      soundEffectsEnabled: soundEffectsEnabled ?? this.soundEffectsEnabled,
+      hapticFeedbackEnabled:
+          hapticFeedbackEnabled ?? this.hapticFeedbackEnabled,
+    );
+  }
+}
+
+/// Shared application state store for player identity & local preferences.
+///
+/// Uses cross-platform Flutter plugins ([SharedPreferences], [PackageInfo],
+/// and `permission_handler`) so Android and iOS share a single Dart codebase.
+class PlayerStore extends ChangeNotifier {
+  static const String _keyPlayerName = 'player_name';
+  static const String _keyNotifications = 'notifications_enabled';
+  static const String _keySoundEffects = 'sound_effects_enabled';
+  static const String _keyHapticFeedback = 'haptic_feedback_enabled';
+
+  SharedPreferences? _prefs;
+
+  PlayerProfile _profile = PlayerProfile(
+    name: 'Player0223',
+    level: 1,
+    title: 'EXPLORER',
+    currentXp: 180,
+    nextLevelXp: 500,
+    missionsPlayed: 3,
+    missionsCompleted: 2,
+    achievements: _mockAchievements,
+    recentAdventures: _mockRecentAdventures,
+  );
+
+  PlayerPreferences _preferences = const PlayerPreferences();
+  String? _appVersion;
+  String? _buildNumber;
+  bool _initialized = false;
+
+  PlayerProfile get profile => _profile;
+  PlayerPreferences get preferences => _preferences;
+  String? get appVersion => _appVersion;
+  String? get buildNumber => _buildNumber;
+  bool get isInitialized => _initialized;
+
+  static const List<AchievementItem> _mockAchievements = [
+    AchievementItem(
+      id: 'first_discovery',
+      title: 'First Discovery',
+      subtitle: 'Complete your first trail',
+      icon: Icons.explore_rounded,
+      isUnlocked: true,
+    ),
+    AchievementItem(
+      id: 'curious_explorer',
+      title: 'Curious Explorer',
+      subtitle: 'Solve 3 mist riddles',
+      icon: Icons.psychology_outlined,
+      isUnlocked: true,
+    ),
+    AchievementItem(
+      id: 'treasure_seeker',
+      title: 'Treasure Seeker',
+      subtitle: 'Find a hidden relic',
+      icon: Icons.workspace_premium_outlined,
+      isUnlocked: false,
+    ),
+    AchievementItem(
+      id: 'mist_walker',
+      title: 'Mist Walker',
+      subtitle: 'Walk 5 highland paths',
+      icon: Icons.terrain_rounded,
+      isUnlocked: false,
+    ),
+  ];
+
+  // Illustrative mock data until Supabase mission history is connected.
+  static const List<RecentAdventureItem> _mockRecentAdventures = [
+    RecentAdventureItem(
+      id: 'mock_1',
+      title: 'Observatory Hill Trail',
+      region: 'Sample Route · Darjeeling',
+      isCompleted: true,
+      xpEarned: 110,
+      relativeTime: 'Sample · 2d ago',
+    ),
+    RecentAdventureItem(
+      id: 'mock_2',
+      title: 'Happy Valley Tea Walk',
+      region: 'Sample Route · North Bengal',
+      isCompleted: true,
+      xpEarned: 70,
+      relativeTime: 'Sample · 5d ago',
+    ),
+    RecentAdventureItem(
+      id: 'mock_3',
+      title: 'Senchal Forest Loop',
+      region: 'Sample Route · Highlands',
+      isCompleted: false,
+      xpEarned: 0,
+      relativeTime: 'Sample · 1w ago',
+    ),
+  ];
+
+  /// Loads persisted name and preferences once; generates PlayerXXXX only on first run.
+  Future<void> initialize() async {
+    if (_initialized) return;
+
+    String? savedName;
+    bool notifications = true;
+    bool soundEffects = true;
+    bool hapticFeedback = true;
+
+    try {
+      _prefs = await SharedPreferences.getInstance();
+      savedName = _prefs?.getString(_keyPlayerName);
+      notifications = _prefs?.getBool(_keyNotifications) ?? true;
+      soundEffects = _prefs?.getBool(_keySoundEffects) ?? true;
+      hapticFeedback = _prefs?.getBool(_keyHapticFeedback) ?? true;
+    } on MissingPluginException {
+      // Running in widget tests or unsupported host; use defaults.
+    } on PlatformException {
+      // Fallback safely.
+    }
+
+    if (savedName == null || savedName.trim().isEmpty) {
+      savedName = _generateRandomPlayerName();
+      await _persistString(_keyPlayerName, savedName);
+    }
+
+    _profile = _profile.copyWith(name: savedName.trim());
+    _preferences = PlayerPreferences(
+      notificationsEnabled: notifications,
+      soundEffectsEnabled: soundEffects,
+      hapticFeedbackEnabled: hapticFeedback,
+    );
+
+    await _loadAppVersion();
+
+    _initialized = true;
+    notifyListeners();
+  }
+
+  String _generateRandomPlayerName() {
+    final digits = Random().nextInt(10000).toString().padLeft(4, '0');
+    return 'Player$digits';
+  }
+
+  Future<void> _loadAppVersion() async {
+    try {
+      final info = await PackageInfo.fromPlatform();
+      _appVersion = info.version;
+      _buildNumber = info.buildNumber;
+    } on MissingPluginException {
+      // Ignore in test environments.
+    } on PlatformException {
+      // Ignore if unavailable.
+    }
+  }
+
+  Future<void> updatePlayerName(String newName) async {
+    final sanitized = newName.trim();
+    if (sanitized.isEmpty || sanitized == _profile.name) return;
+
+    _profile = _profile.copyWith(name: sanitized);
+    notifyListeners();
+    await _persistString(_keyPlayerName, sanitized);
+  }
+
+  Future<void> setNotificationsEnabled(bool enabled) async {
+    if (_preferences.notificationsEnabled == enabled) return;
+    _preferences = _preferences.copyWith(notificationsEnabled: enabled);
+    notifyListeners();
+    await _persistBool(_keyNotifications, enabled);
+  }
+
+  Future<void> setSoundEffectsEnabled(bool enabled) async {
+    if (_preferences.soundEffectsEnabled == enabled) return;
+    _preferences = _preferences.copyWith(soundEffectsEnabled: enabled);
+    notifyListeners();
+    await _persistBool(_keySoundEffects, enabled);
+  }
+
+  Future<void> setHapticFeedbackEnabled(bool enabled) async {
+    if (_preferences.hapticFeedbackEnabled == enabled) return;
+    _preferences = _preferences.copyWith(hapticFeedbackEnabled: enabled);
+    notifyListeners();
+    await _persistBool(_keyHapticFeedback, enabled);
+    if (enabled) {
+      HapticFeedback.selectionClick();
+    }
+  }
+
+  /// Queries location permission status safely across Android & iOS without prompting.
+  Future<String> getLocationPermissionStatus() async {
+    try {
+      final status = await permissions.Permission.locationWhenInUse.status;
+      if (status.isGranted) return 'granted';
+      if (status.isLimited) return 'limited';
+      if (status.isRestricted) return 'restricted';
+      if (status.isPermanentlyDenied) return 'permanentlyDenied';
+      return 'denied';
+    } on MissingPluginException {
+      return 'unavailable';
+    } on PlatformException {
+      return 'unavailable';
+    } on UnsupportedError {
+      return 'unavailable';
+    }
+  }
+
+  /// Opens platform application settings (Android App Info / iOS Settings) without requesting permission.
+  Future<bool> openAppSettings() async {
+    try {
+      return await permissions.openAppSettings();
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    } on UnsupportedError {
+      return false;
+    }
+  }
+
+  Future<void> _persistString(String key, String value) async {
+    try {
+      _prefs ??= await SharedPreferences.getInstance();
+      await _prefs?.setString(key, value);
+    } on MissingPluginException {
+      // No-op in tests.
+    } on PlatformException {
+      // Ignore write failures safely.
+    }
+  }
+
+  Future<void> _persistBool(String key, bool value) async {
+    try {
+      _prefs ??= await SharedPreferences.getInstance();
+      await _prefs?.setBool(key, value);
+    } on MissingPluginException {
+      // No-op in tests.
+    } on PlatformException {
+      // Ignore write failures safely.
+    }
+  }
+}
+
+/// InheritedNotifier exposing [PlayerStore] to Dashboard & Settings screens.
+class PlayerScope extends InheritedNotifier<PlayerStore> {
+  const PlayerScope({
+    super.key,
+    required PlayerStore super.notifier,
+    required super.child,
+  });
+
+  static PlayerStore of(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<PlayerScope>();
+    assert(scope != null, 'PlayerScope not found in widget tree');
+    return scope!.notifier!;
   }
 }
