@@ -1,13 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_typography.dart';
 import 'player_dashboard.dart';
 
 /// Three-page onboarding screen for Discover Himalaya.
 /// Pages: EXPLORE → SOLVE → DISCOVER
-/// Preserves full immersive display (no system UI).
 class OnboardingScreen extends StatefulWidget {
-  /// Called when the user taps BEGIN YOUR ADVENTURE on the final page.
-  /// Pass a callback here to navigate to the first real screen.
   final VoidCallback? onComplete;
 
   const OnboardingScreen({super.key, this.onComplete});
@@ -23,17 +21,18 @@ class _OnboardingScreenState extends State<OnboardingScreen>
 
   static const int _totalPages = 3;
 
-  // Per-page content
   static const List<_OnboardingPageData> _pages = [
     _OnboardingPageData(
+      stepLabel: '01',
       keyword: 'EXPLORE',
       headline: 'Venture into\nthe Mist',
       body:
           'Journey through mist-shrouded Himalayan trails, hidden tea gardens and ancient forest paths that few have ever walked.',
-      iconPath: Icons.terrain,
+      iconPath: Icons.terrain_rounded,
       accentColor: AppColors.himalayanGreen,
     ),
     _OnboardingPageData(
+      stepLabel: '02',
       keyword: 'SOLVE',
       headline: 'Uncover\nthe Secrets',
       body:
@@ -42,6 +41,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       accentColor: AppColors.goldenSun,
     ),
     _OnboardingPageData(
+      stepLabel: '03',
       keyword: 'DISCOVER',
       headline: 'Claim\nYour Glory',
       body:
@@ -51,7 +51,6 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     ),
   ];
 
-  // Animation controllers for page entrance
   late AnimationController _pageAnimController;
   late Animation<double> _pageFade;
   late Animation<Offset> _pageSlide;
@@ -60,33 +59,29 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   void initState() {
     super.initState();
     _setupPageAnimation();
-    _playEntrance();
+    _pageAnimController.forward(from: 0);
   }
 
   void _setupPageAnimation() {
     _pageAnimController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 500),
+      duration: const Duration(milliseconds: 450),
     );
     _pageFade = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(parent: _pageAnimController, curve: Curves.easeOut),
     );
     _pageSlide = Tween<Offset>(
-      begin: const Offset(0, 0.08),
+      begin: const Offset(0, 0.06),
       end: Offset.zero,
     ).animate(
       CurvedAnimation(parent: _pageAnimController, curve: Curves.easeOut),
     );
   }
 
-  void _playEntrance() {
-    _pageAnimController.forward(from: 0);
-  }
-
   void _goToPage(int page) {
     _pageController.animateToPage(
       page,
-      duration: const Duration(milliseconds: 420),
+      duration: const Duration(milliseconds: 400),
       curve: Curves.easeInOut,
     );
   }
@@ -109,7 +104,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
 
     Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(
-        transitionDuration: const Duration(milliseconds: 500),
+        transitionDuration: const Duration(milliseconds: 480),
         pageBuilder: (_, _, _) => const PlayerDashboard(),
         transitionsBuilder: (_, animation, _, child) {
           return FadeTransition(
@@ -140,94 +135,98 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       backgroundColor: AppColors.deepForest,
       body: Stack(
         children: [
-          // ── Ambient background glow per page ──────────────────────────
+          // Dynamic glowing aura matching the active stage
           AnimatedContainer(
-            duration: const Duration(milliseconds: 500),
+            duration: const Duration(milliseconds: 450),
             decoration: BoxDecoration(
               gradient: RadialGradient(
                 center: const Alignment(0, -0.3),
-                radius: 0.9,
+                radius: 0.95,
                 colors: [
-                  page.accentColor.withValues(alpha: 0.08),
+                  page.accentColor.withValues(alpha: 0.14),
                   AppColors.deepForest,
                 ],
               ),
             ),
           ),
 
-          // ── Full-screen PageView ───────────────────────────────────────
-          PageView.builder(
-            controller: _pageController,
-            itemCount: _totalPages,
-            onPageChanged: (index) {
-              setState(() => _currentPage = index);
-              _pageAnimController.forward(from: 0);
-            },
-            itemBuilder: (context, index) {
-              return _OnboardingPage(
-                data: _pages[index],
-                screenSize: size,
-                fade: _pageFade,
-                slide: _pageSlide,
-              );
-            },
-          ),
-
-          // ── Bottom overlay: indicators + buttons ──────────────────────
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(28, 0, 28, 32),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Page indicators
-                    _PageIndicator(
-                      total: _totalPages,
-                      current: _currentPage,
-                    ),
-
-                    const SizedBox(height: 32),
-
-                    // Primary action button
-                    _PrimaryButton(
-                      label: _currentPage == _totalPages - 1
-                          ? 'BEGIN YOUR ADVENTURE'
-                          : 'NEXT',
-                      onTap: _onNext,
-                    ),
-
-                    const SizedBox(height: 16),
-
-                    // SKIP — only visible on pages 0 and 1
-                    AnimatedOpacity(
-                      opacity: _currentPage < _totalPages - 1 ? 1.0 : 0.0,
-                      duration: const Duration(milliseconds: 300),
-                      child: GestureDetector(
-                        onTap: _currentPage < _totalPages - 1 ? _onSkip : null,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 4),
+          SafeArea(
+            child: Column(
+              children: [
+                // Top step header with SKIP action
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 12, 20, 4),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'STAGE ${page.stepLabel} / 0$_totalPages',
+                        style: AppTypography.smallLabel.copyWith(
+                          color: AppColors.mountainMist,
+                          letterSpacing: 1.6,
+                        ),
+                      ),
+                      AnimatedOpacity(
+                        opacity: _currentPage < _totalPages - 1 ? 1.0 : 0.0,
+                        duration: const Duration(milliseconds: 250),
+                        child: TextButton(
+                          onPressed:
+                              _currentPage < _totalPages - 1 ? _onSkip : null,
                           child: Text(
                             'SKIP',
-                            style: TextStyle(
-                              fontFamily: 'Plus Jakarta Sans',
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color:
-                                  AppColors.mountainMist.withValues(alpha: 0.7),
-                              letterSpacing: 2.5,
+                            style: AppTypography.smallLabel.copyWith(
+                              color: AppColors.cloudGrey,
+                              letterSpacing: 1.6,
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
+
+                // Main PageView
+                Expanded(
+                  child: PageView.builder(
+                    controller: _pageController,
+                    itemCount: _totalPages,
+                    onPageChanged: (index) {
+                      setState(() => _currentPage = index);
+                      _pageAnimController.forward(from: 0);
+                    },
+                    itemBuilder: (context, index) {
+                      return _OnboardingPage(
+                        data: _pages[index],
+                        screenSize: size,
+                        fade: _pageFade,
+                        slide: _pageSlide,
+                      );
+                    },
+                  ),
+                ),
+
+                // Bottom indicators + primary button
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 28),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _PageIndicator(
+                        total: _totalPages,
+                        current: _currentPage,
+                        activeColor: page.accentColor,
+                      ),
+                      const SizedBox(height: 24),
+                      _PrimaryButton(
+                        label: _currentPage == _totalPages - 1
+                            ? 'BEGIN YOUR ADVENTURE'
+                            : 'NEXT',
+                        onTap: _onNext,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -236,11 +235,8 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   }
 }
 
-// ════════════════════════════════════════════════════════════════════════════
-// DATA
-// ════════════════════════════════════════════════════════════════════════════
-
 class _OnboardingPageData {
+  final String stepLabel;
   final String keyword;
   final String headline;
   final String body;
@@ -248,6 +244,7 @@ class _OnboardingPageData {
   final Color accentColor;
 
   const _OnboardingPageData({
+    required this.stepLabel,
     required this.keyword,
     required this.headline,
     required this.body,
@@ -255,10 +252,6 @@ class _OnboardingPageData {
     required this.accentColor,
   });
 }
-
-// ════════════════════════════════════════════════════════════════════════════
-// PAGE CONTENT
-// ════════════════════════════════════════════════════════════════════════════
 
 class _OnboardingPage extends StatelessWidget {
   final _OnboardingPageData data;
@@ -275,106 +268,105 @@ class _OnboardingPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      bottom: false,
-      child: FadeTransition(
-        opacity: fade,
-        child: SlideTransition(
-          position: slide,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 28),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(height: screenSize.height * 0.08),
+    final illustrationSize = (screenSize.width * 0.46).clamp(150.0, 210.0);
 
-                // ── Keyword badge ────────────────────────────────────────
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: data.accentColor.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: data.accentColor.withValues(alpha: 0.4),
-                      width: 1,
+    return FadeTransition(
+      opacity: fade,
+      child: SlideTransition(
+        position: slide,
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Keyword pill
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                decoration: BoxDecoration(
+                  color: data.accentColor.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: data.accentColor.withValues(alpha: 0.5),
+                    width: 1,
+                  ),
+                ),
+                child: Text(
+                  data.keyword,
+                  style: AppTypography.smallLabel.copyWith(
+                    color: data.accentColor,
+                    letterSpacing: 2.8,
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 18),
+
+              // Headline
+              Text(
+                data.headline,
+                style: AppTypography.heroHeading.copyWith(
+                  fontSize: 34,
+                  height: 1.15,
+                  color: AppColors.fogWhite,
+                ),
+              ),
+
+              SizedBox(height: screenSize.height * 0.035),
+
+              // Central glowing quest emblem
+              Center(
+                child: _IllustrationArea(
+                  icon: data.iconPath,
+                  accentColor: data.accentColor,
+                  size: illustrationSize,
+                ),
+              ),
+
+              SizedBox(height: screenSize.height * 0.035),
+
+              // Clean card for description
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: AppColors.mountainPine,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: data.accentColor.withValues(alpha: 0.28),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 3,
+                      decoration: BoxDecoration(
+                        color: data.accentColor,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
                     ),
-                  ),
-                  child: Text(
-                    data.keyword,
-                    style: TextStyle(
-                      fontFamily: 'Plus Jakarta Sans',
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: data.accentColor,
-                      letterSpacing: 3.0,
+                    const SizedBox(height: 12),
+                    Text(
+                      data.body,
+                      style: AppTypography.bodyText.copyWith(
+                        fontSize: 14.5,
+                        color: AppColors.cloudGrey,
+                        height: 1.6,
+                      ),
                     ),
-                  ),
+                  ],
                 ),
-
-                SizedBox(height: screenSize.height * 0.04),
-
-                // ── Headline ─────────────────────────────────────────────
-                Text(
-                  data.headline,
-                  style: const TextStyle(
-                    fontFamily: 'Plus Jakarta Sans',
-                    fontSize: 36,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.fogWhite,
-                    letterSpacing: -0.5,
-                    height: 1.15,
-                  ),
-                ),
-
-                SizedBox(height: screenSize.height * 0.04),
-
-                // ── Illustration area ─────────────────────────────────────
-                Center(
-                  child: _IllustrationArea(
-                    icon: data.iconPath,
-                    accentColor: data.accentColor,
-                    size: screenSize.width * 0.52,
-                  ),
-                ),
-
-                SizedBox(height: screenSize.height * 0.045),
-
-                // ── Thin divider line ─────────────────────────────────────
-                Container(
-                  width: 40,
-                  height: 2,
-                  decoration: BoxDecoration(
-                    color: data.accentColor.withValues(alpha: 0.6),
-                    borderRadius: BorderRadius.circular(1),
-                  ),
-                ),
-
-                SizedBox(height: screenSize.height * 0.025),
-
-                // ── Body text ─────────────────────────────────────────────
-                Text(
-                  data.body,
-                  style: TextStyle(
-                    fontFamily: 'Plus Jakarta Sans',
-                    fontSize: 15,
-                    fontWeight: FontWeight.w400,
-                    color: AppColors.cloudGrey.withValues(alpha: 0.85),
-                    height: 1.65,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
 }
-
-// ════════════════════════════════════════════════════════════════════════════
-// ILLUSTRATION AREA
-// ════════════════════════════════════════════════════════════════════════════
 
 class _IllustrationArea extends StatelessWidget {
   final IconData icon;
@@ -389,48 +381,55 @@ class _IllustrationArea extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
+    return Container(
       width: size,
       height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: accentColor.withValues(alpha: 0.18),
+            blurRadius: 32,
+            spreadRadius: 2,
+          ),
+        ],
+      ),
       child: Stack(
         alignment: Alignment.center,
         children: [
-          // Outer glow ring
           Container(
             width: size,
             height: size,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(
-                color: accentColor.withValues(alpha: 0.12),
-                width: 1,
+                color: accentColor.withValues(alpha: 0.2),
+                width: 1.2,
               ),
               gradient: RadialGradient(
                 colors: [
-                  accentColor.withValues(alpha: 0.08),
+                  accentColor.withValues(alpha: 0.14),
                   Colors.transparent,
                 ],
               ),
             ),
           ),
-          // Inner circle
           Container(
-            width: size * 0.65,
-            height: size * 0.65,
+            width: size * 0.68,
+            height: size * 0.68,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: AppColors.mountainPine.withValues(alpha: 0.7),
+              color: AppColors.mountainPine,
               border: Border.all(
-                color: accentColor.withValues(alpha: 0.25),
-                width: 1.5,
+                color: accentColor.withValues(alpha: 0.55),
+                width: 2,
               ),
             ),
           ),
-          // Icon
           Icon(
             icon,
             size: size * 0.32,
-            color: accentColor.withValues(alpha: 0.9),
+            color: accentColor,
           ),
         ],
       ),
@@ -438,15 +437,16 @@ class _IllustrationArea extends StatelessWidget {
   }
 }
 
-// ════════════════════════════════════════════════════════════════════════════
-// PAGE INDICATOR
-// ════════════════════════════════════════════════════════════════════════════
-
 class _PageIndicator extends StatelessWidget {
   final int total;
   final int current;
+  final Color activeColor;
 
-  const _PageIndicator({required this.total, required this.current});
+  const _PageIndicator({
+    required this.total,
+    required this.current,
+    required this.activeColor,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -455,15 +455,15 @@ class _PageIndicator extends StatelessWidget {
       children: List.generate(total, (i) {
         final isActive = i == current;
         return AnimatedContainer(
-          duration: const Duration(milliseconds: 300),
+          duration: const Duration(milliseconds: 280),
           curve: Curves.easeOut,
           margin: const EdgeInsets.symmetric(horizontal: 4),
-          width: isActive ? 24 : 6,
+          width: isActive ? 28 : 8,
           height: 6,
           decoration: BoxDecoration(
             color: isActive
-                ? AppColors.himalayanGreen
-                : AppColors.mountainMist.withValues(alpha: 0.4),
+                ? activeColor
+                : AppColors.mountainMist.withValues(alpha: 0.38),
             borderRadius: BorderRadius.circular(3),
           ),
         );
@@ -471,10 +471,6 @@ class _PageIndicator extends StatelessWidget {
     );
   }
 }
-
-// ════════════════════════════════════════════════════════════════════════════
-// PRIMARY BUTTON
-// ════════════════════════════════════════════════════════════════════════════
 
 class _PrimaryButton extends StatelessWidget {
   final String label;
@@ -484,29 +480,46 @@ class _PrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
+    return Container(
       width: double.infinity,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          decoration: BoxDecoration(
-            color: AppColors.himalayanGreen,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: AppColors.mistySage.withValues(alpha: 0.2),
-              width: 1,
-            ),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        gradient: const LinearGradient(
+          colors: [AppColors.himalayanGreen, AppColors.emeraldDeep],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.himalayanGreen.withValues(alpha: 0.3),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
           ),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            style: const TextStyle(
-              fontFamily: 'Plus Jakarta Sans',
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: AppColors.fogWhite,
-              letterSpacing: 1.5,
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 17),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  label,
+                  style: AppTypography.buttonText.copyWith(
+                    fontSize: 14,
+                    color: AppColors.fogWhite,
+                    letterSpacing: 1.4,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Icon(
+                  Icons.arrow_forward_rounded,
+                  size: 18,
+                  color: AppColors.fogWhite,
+                ),
+              ],
             ),
           ),
         ),

@@ -33,13 +33,22 @@ class AdventureTimerController extends ChangeNotifier {
 
   DateTime? _deadline;
   Duration _totalDuration = Duration.zero;
+  bool _isMockBaseline = true;
   Timer? _ticker;
   bool _disposed = false;
 
   DateTime? get deadline => _deadline;
   Duration get totalDuration => _totalDuration;
+  bool get isMockBaseline => _isMockBaseline;
   bool get isRunning => _deadline != null && !isExpired;
   bool get isExpired => remaining == Duration.zero && _deadline != null;
+
+  /// Elapsed duration since the timer started, clamped at `0`.
+  Duration get elapsedDuration {
+    if (_totalDuration <= Duration.zero) return Duration.zero;
+    final elapsed = _totalDuration - remaining;
+    return elapsed.isNegative ? Duration.zero : elapsed;
+  }
 
   /// Dynamically computes remaining time from the absolute [deadline].
   Duration get remaining {
@@ -113,6 +122,7 @@ class AdventureTimerController extends ChangeNotifier {
     restoreFromServerDeadline(
       deadline: DateTime.now().add(total),
       totalDuration: total,
+      isMockBaseline: true,
     );
   }
 
@@ -120,9 +130,11 @@ class AdventureTimerController extends ChangeNotifier {
   void restoreFromServerDeadline({
     required DateTime deadline,
     required Duration totalDuration,
+    bool isMockBaseline = false,
   }) {
     _deadline = deadline;
     _totalDuration = totalDuration;
+    _isMockBaseline = isMockBaseline;
     _startTicker();
     notifyListeners();
   }

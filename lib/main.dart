@@ -4,8 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:permission_handler/permission_handler.dart' as permissions;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'models/adventure_models.dart';
 import 'screens/splash_screen.dart';
 import 'theme/app_colors.dart';
+import 'theme/app_typography.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -42,49 +44,10 @@ class DiscoverHimalayaApp extends StatefulWidget {
 
   @override
   State<DiscoverHimalayaApp> createState() => _DiscoverHimalayaAppState();
-}
 
-class _DiscoverHimalayaAppState extends State<DiscoverHimalayaApp> {
-  late final PlayerStore _playerStore;
-  late final bool _ownsStore;
-
-  @override
-  void initState() {
-    super.initState();
-    _ownsStore = widget.playerStore == null;
-    _playerStore = widget.playerStore ?? PlayerStore();
-    if (_ownsStore) {
-      _playerStore.initialize();
-    }
-  }
-
-  @override
-  void dispose() {
-    if (_ownsStore) {
-      _playerStore.dispose();
-    }
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return PlayerScope(
-      notifier: _playerStore,
-      child: MaterialApp(
-        title: 'Discover Himalaya',
-        debugShowCheckedModeBanner: false,
-
-        // ── Misty Highlands Material 3 theme ──────────────────────────────
-        themeMode: ThemeMode.dark,
-        theme: _buildTheme(),
-        darkTheme: _buildTheme(),
-
-        home: const SplashScreen(),
-      ),
-    );
-  }
-
-  ThemeData _buildTheme() {
+  /// Exposes the app's Material 3 dark theme for both [DiscoverHimalayaApp]
+  /// and isolated Widget Previews.
+  static ThemeData buildAppTheme() {
     final colorScheme = ColorScheme.dark(
       primary: AppColors.himalayanGreen,
       onPrimary: AppColors.fogWhite,
@@ -92,8 +55,8 @@ class _DiscoverHimalayaAppState extends State<DiscoverHimalayaApp> {
       onPrimaryContainer: AppColors.fogWhite,
       secondary: AppColors.mistySage,
       onSecondary: AppColors.deepForest,
-      secondaryContainer: AppColors.mountainMist,
-      onSecondaryContainer: AppColors.deepForest,
+      secondaryContainer: AppColors.elevatedSurface,
+      onSecondaryContainer: AppColors.fogWhite,
       tertiary: AppColors.goldenSun,
       onTertiary: AppColors.deepForest,
       error: AppColors.terracotta,
@@ -103,7 +66,7 @@ class _DiscoverHimalayaAppState extends State<DiscoverHimalayaApp> {
       onSurfaceVariant: AppColors.cloudGrey,
       surfaceContainer: AppColors.mountainPine,
       outline: AppColors.mountainMist,
-      outlineVariant: AppColors.mountainMist.withValues(alpha: 0.3),
+      outlineVariant: AppColors.mountainMist.withValues(alpha: 0.35),
     );
 
     return ThemeData(
@@ -111,6 +74,7 @@ class _DiscoverHimalayaAppState extends State<DiscoverHimalayaApp> {
       colorScheme: colorScheme,
       scaffoldBackgroundColor: AppColors.deepForest,
       fontFamily: 'Plus Jakarta Sans',
+      textTheme: AppTypography.createTextTheme(),
 
       // App bar: fully transparent, edge-to-edge
       appBarTheme: const AppBarTheme(
@@ -220,6 +184,48 @@ class _DiscoverHimalayaAppState extends State<DiscoverHimalayaApp> {
       iconTheme: const IconThemeData(
         color: AppColors.mistySage,
         size: 24,
+      ),
+    );
+  }
+}
+
+class _DiscoverHimalayaAppState extends State<DiscoverHimalayaApp> {
+  late final PlayerStore _playerStore;
+  late final bool _ownsStore;
+
+  @override
+  void initState() {
+    super.initState();
+    _ownsStore = widget.playerStore == null;
+    _playerStore = widget.playerStore ?? PlayerStore();
+    if (_ownsStore) {
+      _playerStore.initialize();
+    }
+  }
+
+  @override
+  void dispose() {
+    if (_ownsStore) {
+      _playerStore.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = DiscoverHimalayaApp.buildAppTheme();
+    return PlayerScope(
+      notifier: _playerStore,
+      child: MaterialApp(
+        title: 'Discover Himalaya',
+        debugShowCheckedModeBanner: false,
+
+        // ── Modern Gamified Dark Material 3 theme ─────────────────────────
+        themeMode: ThemeMode.dark,
+        theme: theme,
+        darkTheme: theme,
+
+        home: const SplashScreen(),
       ),
     );
   }
@@ -386,11 +392,21 @@ class PlayerStore extends ChangeNotifier {
   String? _buildNumber;
   bool _initialized = false;
 
+  final Set<String> _completedMissionIds = <String>{};
+  final Set<String> _completedDestinationIds = <String>{};
+  AdventurePace? _lastAdventurePace;
+
   PlayerProfile get profile => _profile;
   PlayerPreferences get preferences => _preferences;
   String? get appVersion => _appVersion;
   String? get buildNumber => _buildNumber;
   bool get isInitialized => _initialized;
+  Set<String> get completedDestinationIds =>
+      Set.unmodifiable(_completedDestinationIds);
+  AdventurePace? get lastAdventurePace => _lastAdventurePace;
+
+  bool hasCompletedMission(String missionId) =>
+      _completedMissionIds.contains(missionId);
 
   static const List<AchievementItem> _mockAchievements = [
     AchievementItem(
@@ -514,6 +530,93 @@ class PlayerStore extends ChangeNotifier {
     _profile = _profile.copyWith(name: sanitized);
     notifyListeners();
     await _persistString(_keyPlayerName, sanitized);
+  }
+
+  /// Idempotently records a verified mission completion and applies XP/level
+  /// updates once per unique [MissionCompletionSummary.missionId].
+  ///
+  /// Refuses to award XP if [MissionCompletionSummary.arrivalVerified] is
+  /// `false` or if the mission has already been recorded.
+  MissionRewardResult recordVerifiedMissionCompletion({
+    required MissionCompletionSummary summary,
+    required MissionRewardCalculation reward,
+  }) {
+    final alreadyRecorded = _completedMissionIds.contains(summary.missionId);
+    if (!summary.arrivalVerified || alreadyRecorded) {
+      return MissionRewardResult(
+        xpEarned: 0,
+        previousXp: _profile.currentXp,
+        newTotalXp: _profile.currentXp,
+        nextLevelXp: _profile.nextLevelXp,
+        previousLevel: _profile.level,
+        newLevel: _profile.level,
+        newTitle: _profile.title,
+        didLevelUp: false,
+        alreadyAwarded: alreadyRecorded,
+        isMockReward: reward.isMockReward,
+      );
+    }
+
+    _completedMissionIds.add(summary.missionId);
+    _completedDestinationIds.add(summary.destination.id);
+    _lastAdventurePace = summary.adventurePace;
+
+    final previousXp = _profile.currentXp;
+    final previousLevel = _profile.level;
+    var updatedXp = previousXp + reward.totalXp;
+    var updatedLevel = previousLevel;
+    var updatedNextLevelXp = _profile.nextLevelXp;
+
+    while (updatedXp >= updatedNextLevelXp) {
+      updatedLevel += 1;
+      updatedNextLevelXp = updatedLevel * 500;
+    }
+
+    final updatedTitle = _titleForLevel(updatedLevel);
+    final updatedAdventures = <RecentAdventureItem>[
+      RecentAdventureItem(
+        id: summary.missionId,
+        title: summary.destination.name,
+        region: summary.destination.region,
+        isCompleted: true,
+        xpEarned: reward.totalXp,
+        relativeTime: 'Just now',
+      ),
+      ..._profile.recentAdventures,
+    ];
+
+    _profile = _profile.copyWith(
+      level: updatedLevel,
+      title: updatedTitle,
+      currentXp: updatedXp,
+      nextLevelXp: updatedNextLevelXp,
+      missionsPlayed: _profile.missionsPlayed + 1,
+      missionsCompleted: _profile.missionsCompleted + 1,
+      recentAdventures: updatedAdventures,
+    );
+
+    notifyListeners();
+
+    return MissionRewardResult(
+      xpEarned: reward.totalXp,
+      previousXp: previousXp,
+      newTotalXp: updatedXp,
+      nextLevelXp: updatedNextLevelXp,
+      previousLevel: previousLevel,
+      newLevel: updatedLevel,
+      newTitle: updatedTitle,
+      didLevelUp: updatedLevel > previousLevel,
+      alreadyAwarded: false,
+      isMockReward: reward.isMockReward,
+    );
+  }
+
+  String _titleForLevel(int level) {
+    if (level >= 5) return 'HIMALAYAN LEGEND';
+    if (level == 4) return 'SUMMIT RANGER';
+    if (level == 3) return 'TRAIL MASTER';
+    if (level == 2) return 'PATHSEEKER';
+    return 'EXPLORER';
   }
 
   Future<void> setNotificationsEnabled(bool enabled) async {

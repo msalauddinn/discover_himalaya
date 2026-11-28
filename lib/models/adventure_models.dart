@@ -125,10 +125,119 @@ class HintItem {
 }
 
 /// Result returned by the answer validation service.
+///
+/// [destination] is populated only when [isCorrect] is `true`, keeping
+/// destination names, coordinates, and photos hidden until the riddle is solved.
 class AnswerValidationResult {
   final bool isCorrect;
+  final DestinationData? destination;
 
   const AnswerValidationResult({
     required this.isCorrect,
+    this.destination,
+  });
+}
+
+/// Revealed destination details associated with a solved riddle.
+///
+/// Future Integration:
+/// Retrieved from Supabase PostgreSQL and Supabase Storage once the backend
+/// verifies the player's answer.
+class DestinationData {
+  final String id;
+  final String name;
+  final String region;
+  final String description;
+  final List<String> imageUrls;
+  final double latitude;
+  final double longitude;
+  final bool isMockData;
+
+  const DestinationData({
+    required this.id,
+    required this.name,
+    required this.region,
+    required this.description,
+    required this.imageUrls,
+    required this.latitude,
+    required this.longitude,
+    this.isMockData = true,
+  });
+
+  String get formattedCoordinates =>
+      '${latitude.toStringAsFixed(4)}° N, ${longitude.toStringAsFixed(4)}° E';
+}
+
+/// Verified mission completion telemetry passed from [NavigationScreen] to
+/// [MissionCompleteScreen].
+class MissionCompletionSummary {
+  final String missionId;
+  final DestinationData destination;
+  final AdventurePace adventurePace;
+  final TravelMode travelMode;
+  final Duration totalAdventureTime;
+  final Duration actualTimeTaken;
+  final double? distanceTravelledMeters;
+  final bool isMockTimerBaseline;
+  final bool arrivalVerified;
+  final double? playerLatitude;
+  final double? playerLongitude;
+
+  const MissionCompletionSummary({
+    required this.missionId,
+    required this.destination,
+    required this.adventurePace,
+    required this.travelMode,
+    required this.totalAdventureTime,
+    required this.actualTimeTaken,
+    required this.isMockTimerBaseline,
+    required this.arrivalVerified,
+    this.distanceTravelledMeters,
+    this.playerLatitude,
+    this.playerLongitude,
+  });
+}
+
+/// Reward breakdown calculated by [MissionRewardService].
+class MissionRewardCalculation {
+  final int baseXp;
+  final int paceBonusXp;
+  final int timeBonusXp;
+  final int totalXp;
+  final bool isMockReward;
+
+  const MissionRewardCalculation({
+    required this.baseXp,
+    required this.paceBonusXp,
+    required this.timeBonusXp,
+    required this.totalXp,
+    this.isMockReward = true,
+  });
+}
+
+/// Idempotent result of recording a completed mission into [PlayerStore].
+class MissionRewardResult {
+  final int xpEarned;
+  final int previousXp;
+  final int newTotalXp;
+  final int nextLevelXp;
+  final int previousLevel;
+  final int newLevel;
+  final String newTitle;
+  final bool didLevelUp;
+  final bool alreadyAwarded;
+  final bool isMockReward;
+
+  const MissionRewardResult({
+    required this.xpEarned,
+    required this.previousXp,
+    required this.newTotalXp,
+    required this.nextLevelXp,
+    required this.previousLevel,
+    required this.newLevel,
+    required this.newTitle,
+    required this.didLevelUp,
+    required this.alreadyAwarded,
+    this.isMockReward = true,
   });
 }

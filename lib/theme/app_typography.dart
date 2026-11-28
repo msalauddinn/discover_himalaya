@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
 import 'app_colors.dart';
 
-/// Typography definitions for Discover Himalaya: Misty Highlands theme.
+/// Typography definitions for Discover Himalaya.
 /// Primary font: Plus Jakarta Sans
 class AppTypography {
   const AppTypography._();
@@ -19,32 +19,32 @@ class AppTypography {
         fontWeight: FontWeight.w800,
         color: AppColors.fogWhite,
         letterSpacing: -0.5,
+        height: 1.2,
+      );
+
+  /// Screen titles: 26px, ExtraBold 800
+  static TextStyle get screenTitle => GoogleFonts.plusJakartaSans(
+        fontSize: 26,
+        fontWeight: FontWeight.w800,
+        color: AppColors.fogWhite,
+        letterSpacing: -0.3,
         height: 1.25,
       );
 
-  /// Screen titles: 26px, Bold 700
-  static TextStyle get screenTitle => GoogleFonts.plusJakartaSans(
-        fontSize: 26,
+  /// Section headings: 20px, Bold 700
+  static TextStyle get sectionHeading => GoogleFonts.plusJakartaSans(
+        fontSize: 20,
         fontWeight: FontWeight.w700,
         color: AppColors.fogWhite,
-        letterSpacing: -0.3,
         height: 1.3,
       );
 
-  /// Section headings: 20px, SemiBold 600
-  static TextStyle get sectionHeading => GoogleFonts.plusJakartaSans(
-        fontSize: 20,
-        fontWeight: FontWeight.w600,
-        color: AppColors.fogWhite,
-        height: 1.35,
-      );
-
-  /// Card titles: 16px, SemiBold 600
+  /// Card titles: 16px, Bold 700
   static TextStyle get cardTitle => GoogleFonts.plusJakartaSans(
         fontSize: 16,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w700,
         color: AppColors.fogWhite,
-        height: 1.4,
+        height: 1.35,
       );
 
   /// Body text: 14px, Regular 400
@@ -55,10 +55,10 @@ class AppTypography {
         height: 1.5,
       );
 
-  /// Supporting text: 12px, Regular 400
+  /// Supporting text: 12px, Medium 500
   static TextStyle get supportingText => GoogleFonts.plusJakartaSans(
         fontSize: 12,
-        fontWeight: FontWeight.w400,
+        fontWeight: FontWeight.w500,
         color: AppColors.mistySage,
         height: 1.4,
       );
@@ -68,7 +68,7 @@ class AppTypography {
         fontSize: 11,
         fontWeight: FontWeight.w700,
         color: AppColors.mistySage,
-        letterSpacing: 0.5,
+        letterSpacing: 0.7,
       );
 
   /// Timer: 32px, ExtraBold 800
@@ -87,12 +87,12 @@ class AppTypography {
         letterSpacing: -0.5,
       );
 
-  /// Button text: 14px, Bold 700
+  /// Button text: 14px, ExtraBold 800
   static TextStyle get buttonText => GoogleFonts.plusJakartaSans(
         fontSize: 14,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w800,
         color: AppColors.fogWhite,
-        letterSpacing: 0.2,
+        letterSpacing: 0.6,
       );
 
   // ==========================================
@@ -103,12 +103,9 @@ class AppTypography {
   /// mapped to the design system scale.
   static TextTheme createTextTheme() {
     return TextTheme(
-      // 32px, ExtraBold 800 (Hero Headings / Timers)
       displayLarge: heroHeading,
       displayMedium: timer,
       displaySmall: xpReward,
-
-      // Screen & section headlines
       headlineLarge: heroHeading,
       headlineMedium: screenTitle,
       headlineSmall: GoogleFonts.plusJakartaSans(
@@ -116,8 +113,6 @@ class AppTypography {
         fontWeight: FontWeight.w700,
         color: AppColors.fogWhite,
       ),
-
-      // Titles
       titleLarge: sectionHeading,
       titleMedium: cardTitle,
       titleSmall: GoogleFonts.plusJakartaSans(
@@ -125,8 +120,6 @@ class AppTypography {
         fontWeight: FontWeight.w600,
         color: AppColors.mistySage,
       ),
-
-      // Body text
       bodyLarge: GoogleFonts.plusJakartaSans(
         fontSize: 16,
         fontWeight: FontWeight.w400,
@@ -134,8 +127,6 @@ class AppTypography {
       ),
       bodyMedium: bodyText,
       bodySmall: supportingText,
-
-      // Labels & Buttons
       labelLarge: buttonText,
       labelMedium: GoogleFonts.plusJakartaSans(
         fontSize: 12,

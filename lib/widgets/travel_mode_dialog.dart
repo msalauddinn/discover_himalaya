@@ -5,10 +5,8 @@ import '../models/adventure_models.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
 
-/// Displays a Misty Highlands themed dialog allowing the player to choose
+/// Displays a modern gamified modal dialog allowing the player to choose
 /// how they will travel to the destination once the riddle is solved.
-///
-/// Returns the confirmed [TravelMode], or `null` if cancelled/dismissed.
 Future<TravelMode?> showTravelModeDialog(
   BuildContext context, {
   required AdventurePace selectedPace,
@@ -16,7 +14,7 @@ Future<TravelMode?> showTravelModeDialog(
   return showDialog<TravelMode>(
     context: context,
     barrierDismissible: true,
-    barrierColor: Colors.black.withValues(alpha: 0.72),
+    barrierColor: Colors.black.withValues(alpha: 0.78),
     builder: (_) => _TravelModeDialog(selectedPace: selectedPace),
   );
 }
@@ -61,19 +59,18 @@ class _TravelModeDialogState extends State<_TravelModeDialog> {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(24),
         side: BorderSide(
-          color: AppColors.mountainMist.withValues(alpha: 0.35),
-          width: 1,
+          color: AppColors.himalayanGreen.withValues(alpha: 0.4),
+          width: 1.2,
         ),
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Pace context pill + close icon
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -83,7 +80,7 @@ class _TravelModeDialogState extends State<_TravelModeDialog> {
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.deepForest.withValues(alpha: 0.75),
+                      color: AppColors.deepForest.withValues(alpha: 0.8),
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
                         color: widget.selectedPace.accentColor
@@ -117,7 +114,7 @@ class _TravelModeDialogState extends State<_TravelModeDialog> {
                     icon: const Icon(
                       Icons.close_rounded,
                       size: 20,
-                      color: AppColors.mistySage,
+                      color: AppColors.cloudGrey,
                     ),
                   ),
                 ],
@@ -125,7 +122,6 @@ class _TravelModeDialogState extends State<_TravelModeDialog> {
 
               const SizedBox(height: 12),
 
-              // Heading
               Text(
                 'CHOOSE YOUR TRAVEL MODE',
                 style: AppTypography.sectionHeading.copyWith(
@@ -139,13 +135,12 @@ class _TravelModeDialogState extends State<_TravelModeDialog> {
               Text(
                 'How will you explore the Himalayas?',
                 style: AppTypography.bodyText.copyWith(
-                  color: AppColors.cloudGrey.withValues(alpha: 0.9),
+                  color: AppColors.cloudGrey,
                 ),
               ),
 
               const SizedBox(height: 18),
 
-              // Three selectable travel modes
               for (int i = 0; i < TravelMode.values.length; i++) ...[
                 _TravelModeOptionTile(
                   mode: TravelMode.values[i],
@@ -158,7 +153,6 @@ class _TravelModeDialogState extends State<_TravelModeDialog> {
 
               const SizedBox(height: 22),
 
-              // CONTINUE button (disabled until an option is selected)
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
@@ -166,17 +160,17 @@ class _TravelModeDialogState extends State<_TravelModeDialog> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.himalayanGreen,
                     disabledBackgroundColor:
-                        AppColors.deepForest.withValues(alpha: 0.55),
+                        AppColors.deepForest.withValues(alpha: 0.65),
                     foregroundColor: AppColors.fogWhite,
                     disabledForegroundColor:
-                        AppColors.mountainMist.withValues(alpha: 0.55),
+                        AppColors.mountainMist.withValues(alpha: 0.65),
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                       side: BorderSide(
                         color: canContinue
-                            ? AppColors.mistySage.withValues(alpha: 0.35)
-                            : AppColors.mountainMist.withValues(alpha: 0.18),
+                            ? AppColors.mistySage.withValues(alpha: 0.5)
+                            : AppColors.subtleBorder,
                       ),
                     ),
                   ),
@@ -184,11 +178,10 @@ class _TravelModeDialogState extends State<_TravelModeDialog> {
                     'CONTINUE',
                     style: AppTypography.buttonText.copyWith(
                       fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.4,
+                      letterSpacing: 1.5,
                       color: canContinue
                           ? AppColors.fogWhite
-                          : AppColors.mountainMist.withValues(alpha: 0.6),
+                          : AppColors.mountainMist.withValues(alpha: 0.7),
                     ),
                   ),
                 ),
@@ -219,13 +212,13 @@ class _TravelModeOptionTile extends StatelessWidget {
       curve: Curves.easeOut,
       decoration: BoxDecoration(
         color: isSelected
-            ? AppColors.himalayanGreen.withValues(alpha: 0.24)
-            : AppColors.deepForest.withValues(alpha: 0.65),
+            ? AppColors.himalayanGreen.withValues(alpha: 0.2)
+            : AppColors.deepForest.withValues(alpha: 0.72),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isSelected
               ? AppColors.himalayanGreen
-              : AppColors.mountainMist.withValues(alpha: 0.25),
+              : AppColors.subtleBorder,
           width: isSelected ? 1.8 : 1.0,
         ),
       ),
@@ -246,11 +239,11 @@ class _TravelModeOptionTile extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: isSelected
                         ? AppColors.himalayanGreen
-                        : AppColors.mountainPine,
+                        : AppColors.elevatedSurface,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: isSelected
-                          ? AppColors.mistySage.withValues(alpha: 0.5)
+                          ? AppColors.mistySage.withValues(alpha: 0.6)
                           : AppColors.subtleBorder,
                     ),
                   ),
@@ -271,8 +264,7 @@ class _TravelModeOptionTile extends StatelessWidget {
                         mode.title,
                         style: AppTypography.cardTitle.copyWith(
                           fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.8,
+                          letterSpacing: 0.9,
                           color: AppColors.fogWhite,
                         ),
                       ),
@@ -281,8 +273,8 @@ class _TravelModeOptionTile extends StatelessWidget {
                         mode.description,
                         style: AppTypography.supportingText.copyWith(
                           color: isSelected
-                              ? AppColors.fogWhite.withValues(alpha: 0.85)
-                              : AppColors.cloudGrey.withValues(alpha: 0.82),
+                              ? AppColors.fogWhite.withValues(alpha: 0.88)
+                              : AppColors.cloudGrey,
                         ),
                       ),
                     ],
@@ -301,7 +293,7 @@ class _TravelModeOptionTile extends StatelessWidget {
                     border: Border.all(
                       color: isSelected
                           ? AppColors.mistySage
-                          : AppColors.mountainMist.withValues(alpha: 0.55),
+                          : AppColors.mountainMist,
                       width: 1.8,
                     ),
                   ),

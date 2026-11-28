@@ -5,33 +5,36 @@ import 'package:material_ui/material_ui.dart';
 import '../main.dart';
 import '../models/adventure_models.dart';
 import '../services/adventure_timer_controller.dart';
+import '../services/destination_service.dart';
 import '../services/riddle_service.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
-import 'destination_placeholder_screen.dart';
+import 'destination_discovery_screen.dart';
 
 /// Active gameplay screen where the explorer solves a highland riddle
 /// under the unified adventure countdown timer.
-///
-/// Receives [adventurePace] and [travelMode], displays the circular deadline
-/// timer + always-visible total adventure time explanation, mock riddle card,
-/// progressive 3-hint system, and answer submission with retry/success dialogs.
 class RiddleScreen extends StatefulWidget {
   final AdventurePace adventurePace;
   final TravelMode travelMode;
+  final String? missionId;
+  final String? targetDestinationId;
   final RiddleService riddleService;
   final HintService hintService;
   final AnswerValidationService answerValidationService;
   final AdventureTimerController? timerController;
+  final bool ownsTimerController;
 
   const RiddleScreen({
     super.key,
     required this.adventurePace,
     required this.travelMode,
+    this.missionId,
+    this.targetDestinationId,
     this.riddleService = const MockRiddleService(),
     this.hintService = const MockHintService(),
     this.answerValidationService = const MockAnswerValidationService(),
     this.timerController,
+    this.ownsTimerController = false,
   });
 
   @override
@@ -40,6 +43,7 @@ class RiddleScreen extends StatefulWidget {
 
 class _RiddleScreenState extends State<RiddleScreen>
     with WidgetsBindingObserver {
+  late final String _missionId;
   late final AdventureTimerController _timerController;
   late final bool _ownsTimerController;
   final TextEditingController _answerController = TextEditingController();
@@ -55,6 +59,7 @@ class _RiddleScreenState extends State<RiddleScreen>
   bool _isValidatingAnswer = false;
   bool _isSolved = false;
   bool _hasNavigatedAfterSolve = false;
+  bool _handedOffTimerController = false;
   String? _answerInputError;
 
   Timer? _successAutoNavTimer;
@@ -68,7 +73,10 @@ class _RiddleScreenState extends State<RiddleScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
 
-    _ownsTimerController = widget.timerController == null;
+    _missionId = widget.missionId ??
+        'mission_${DateTime.now().microsecondsSinceEpoch}';
+    _ownsTimerController =
+        widget.timerController == null || widget.ownsTimerController;
     _timerController = widget.timerController ?? AdventureTimerController();
     if (_timerController.deadline == null) {
       _timerController.startMockCountdown(
@@ -86,7 +94,7 @@ class _RiddleScreenState extends State<RiddleScreen>
     _successAutoNavTimer?.cancel();
     _answerController.dispose();
     _answerFocusNode.dispose();
-    if (_ownsTimerController) {
+    if (_ownsTimerController && !_handedOffTimerController) {
       _timerController.dispose();
     }
     super.dispose();
@@ -94,7 +102,6 @@ class _RiddleScreenState extends State<RiddleScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // Re-sync countdown immediately from the absolute deadline on app resume.
     if (state == AppLifecycleState.resumed) {
       _timerController.syncWithDeadline();
     }
@@ -110,6 +117,7 @@ class _RiddleScreenState extends State<RiddleScreen>
       final riddle = await widget.riddleService.fetchRiddle(
         pace: widget.adventurePace,
         travelMode: widget.travelMode,
+        targetDestinationId: widget.targetDestinationId,
       );
       if (!mounted) return;
       setState(() {
@@ -204,7 +212,10 @@ class _RiddleScreenState extends State<RiddleScreen>
       setState(() => _isValidatingAnswer = false);
 
       if (result.isCorrect) {
-        await _handleCorrectAnswer();
+        final destination = result.destination ??
+            await const MockDestinationService()
+                .fetchDestinationByRiddleId(riddle.id);
+        await _handleCorrectAnswer(destination);
       } else {
         await _showIncorrectAnswerDialog();
       }
@@ -232,15 +243,15 @@ class _RiddleScreenState extends State<RiddleScreen>
     final action = await showDialog<_IncorrectDialogAction>(
       context: context,
       barrierDismissible: false,
-      barrierColor: Colors.black.withValues(alpha: 0.72),
+      barrierColor: Colors.black.withValues(alpha: 0.78),
       builder: (dialogContext) {
         return AlertDialog(
           backgroundColor: AppColors.mountainPine,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(22),
             side: BorderSide(
-              color: AppColors.terracotta.withValues(alpha: 0.45),
-              width: 1.2,
+              color: AppColors.terracotta.withValues(alpha: 0.55),
+              width: 1.3,
             ),
           ),
           title: Row(
@@ -250,9 +261,9 @@ class _RiddleScreenState extends State<RiddleScreen>
                 height: 40,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColors.terracotta.withValues(alpha: 0.18),
+                  color: AppColors.terracotta.withValues(alpha: 0.16),
                   border: Border.all(
-                    color: AppColors.terracotta.withValues(alpha: 0.5),
+                    color: AppColors.terracotta.withValues(alpha: 0.6),
                   ),
                 ),
                 child: const Icon(
@@ -318,12 +329,11 @@ class _RiddleScreenState extends State<RiddleScreen>
     if (action == _IncorrectDialogAction.returnHome) {
       Navigator.of(context).popUntil((route) => route.isFirst);
     } else if (action == _IncorrectDialogAction.tryAgain) {
-      // Timer, hints, and riddle stay intact; focus answer input for retry.
       _answerFocusNode.requestFocus();
     }
   }
 
-  Future<void> _handleCorrectAnswer() async {
+  Future<void> _handleCorrectAnswer(DestinationData destination) async {
     if (_isSolved || _hasNavigatedAfterSolve || !mounted) return;
     setState(() => _isSolved = true);
 
@@ -332,28 +342,31 @@ class _RiddleScreenState extends State<RiddleScreen>
       HapticFeedback.mediumImpact();
     }
 
-    // Show celebratory dialog with NO buttons and auto-dismiss after ~1.5s.
     final dialogFuture = showDialog<void>(
       context: context,
       barrierDismissible: false,
-      barrierColor: Colors.black.withValues(alpha: 0.75),
+      barrierColor: Colors.black.withValues(alpha: 0.8),
       builder: (_) => const _MysterySolvedDialog(),
     );
 
     _successAutoNavTimer = Timer(const Duration(milliseconds: 1500), () {
       if (!mounted || _hasNavigatedAfterSolve) return;
       _hasNavigatedAfterSolve = true;
+      _handedOffTimerController = _ownsTimerController;
 
-      // Dismiss the success dialog if still open, then transition to placeholder.
       final navigator = Navigator.of(context);
       if (navigator.canPop()) {
         navigator.pop();
       }
       navigator.pushReplacement(
         MaterialPageRoute<void>(
-          builder: (_) => DestinationPlaceholderScreen(
+          builder: (_) => DestinationDiscoveryScreen(
+            missionId: _missionId,
+            destination: destination,
             adventurePace: widget.adventurePace,
             travelMode: widget.travelMode,
+            timerController: _timerController,
+            ownsTimerController: _handedOffTimerController,
           ),
         ),
       );
@@ -382,9 +395,9 @@ class _RiddleScreenState extends State<RiddleScreen>
           ),
         ),
         title: Text(
-          'ACTIVE ADVENTURE',
+          'ACTIVE EXPEDITION',
           style: AppTypography.cardTitle.copyWith(
-            fontSize: 16,
+            fontSize: 15,
             fontWeight: FontWeight.w800,
             letterSpacing: 2.0,
             color: AppColors.fogWhite,
@@ -402,14 +415,12 @@ class _RiddleScreenState extends State<RiddleScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Selected Pace & Travel Mode Pills
                 _AdventureSelectionStrip(
                   pace: widget.adventurePace,
                   travelMode: widget.travelMode,
                 ),
                 const SizedBox(height: 18),
 
-                // Circular Countdown Timer
                 Center(
                   child: _CircularCountdownTimer(
                     controller: _timerController,
@@ -417,11 +428,9 @@ class _RiddleScreenState extends State<RiddleScreen>
                 ),
                 const SizedBox(height: 18),
 
-                // Always-visible Total Adventure Time Explanation
                 const _TotalAdventureTimeCard(),
                 const SizedBox(height: 24),
 
-                // Riddle Section
                 const _SectionHeading(title: 'THE MYSTERY AWAITS'),
                 const SizedBox(height: 12),
                 _RiddleCard(
@@ -432,7 +441,6 @@ class _RiddleScreenState extends State<RiddleScreen>
                 ),
                 const SizedBox(height: 24),
 
-                // Hint System
                 _HintHeaderRow(remainingHints: _remainingHintsCount),
                 const SizedBox(height: 12),
                 _RevealHintButton(
@@ -454,7 +462,6 @@ class _RiddleScreenState extends State<RiddleScreen>
                 ],
                 const SizedBox(height: 26),
 
-                // Answer Input Section
                 const _SectionHeading(title: 'YOUR ANSWER'),
                 const SizedBox(height: 12),
                 _AnswerSection(
@@ -538,7 +545,7 @@ class _ContextPill extends StatelessWidget {
         color: AppColors.mountainPine,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: accentColor.withValues(alpha: 0.4),
+          color: accentColor.withValues(alpha: 0.45),
         ),
       ),
       child: Row(
@@ -599,15 +606,20 @@ class _CircularCountdownTimer extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: AppColors.mountainPine.withValues(alpha: 0.55),
+            gradient: RadialGradient(
+              colors: [
+                ringColor.withValues(alpha: 0.14),
+                AppColors.mountainPine,
+              ],
+            ),
             border: Border.all(
-              color: ringColor.withValues(alpha: 0.25),
-              width: 1,
+              color: ringColor.withValues(alpha: 0.35),
+              width: 1.2,
             ),
             boxShadow: [
               BoxShadow(
-                color: ringColor.withValues(alpha: 0.14),
-                blurRadius: 24,
+                color: ringColor.withValues(alpha: 0.22),
+                blurRadius: 28,
                 spreadRadius: 2,
               ),
             ],
@@ -624,7 +636,7 @@ class _CircularCountdownTimer extends StatelessWidget {
                   painter: _CircularTimerPainter(
                     progress: animatedProgress,
                     activeColor: ringColor,
-                    trackColor: AppColors.deepForest.withValues(alpha: 0.85),
+                    trackColor: AppColors.deepForest,
                     accentTickColor: AppColors.mistySage.withValues(alpha: 0.28),
                   ),
                   child: child,
@@ -681,23 +693,26 @@ class _CircularTimerPainter extends CustomPainter {
     const strokeWidth = 11.0;
     final radius = (math.min(size.width, size.height) - strokeWidth) / 2;
 
-    // Background track
     final trackPaint = Paint()
       ..color = trackColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth;
     canvas.drawCircle(center, radius, trackPaint);
 
-    // Subtle inner compass ring
-    final innerRingPaint = Paint()
+    // Subtle compass tick dots around inner HUD ring
+    final tickRadius = radius - 14;
+    final tickPaint = Paint()
       ..color = accentTickColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.0;
-    canvas.drawCircle(center, radius - 13, innerRingPaint);
+      ..style = PaintingStyle.fill;
+    for (int i = 0; i < 12; i++) {
+      final angle = (i * 2 * math.pi) / 12;
+      final dx = center.dx + tickRadius * math.cos(angle);
+      final dy = center.dy + tickRadius * math.sin(angle);
+      canvas.drawCircle(Offset(dx, dy), i % 3 == 0 ? 1.8 : 1.0, tickPaint);
+    }
 
     if (progress <= 0) return;
 
-    // Active progress arc starting from top (-pi / 2)
     final progressPaint = Paint()
       ..color = activeColor
       ..style = PaintingStyle.stroke
@@ -738,8 +753,8 @@ class _TotalAdventureTimeCard extends StatelessWidget {
         color: AppColors.mountainPine,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: AppColors.goldenSun.withValues(alpha: 0.38),
-          width: 1,
+          color: AppColors.goldenSun.withValues(alpha: 0.42),
+          width: 1.1,
         ),
       ),
       child: Column(
@@ -796,14 +811,17 @@ class _TotalAdventureTimeCard extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: AppColors.deepForest.withValues(alpha: 0.65),
+              color: AppColors.deepForest.withValues(alpha: 0.8),
               borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: AppColors.goldenSun.withValues(alpha: 0.2),
+              ),
             ),
             child: Text(
               'Manage your time wisely, explorer!',
               style: AppTypography.supportingText.copyWith(
                 color: AppColors.warmSand,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -887,16 +905,20 @@ class _RiddleCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.mountainPine,
+        gradient: const LinearGradient(
+          colors: [AppColors.elevatedSurface, AppColors.mountainPine],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: AppColors.himalayanGreen.withValues(alpha: 0.45),
+          color: AppColors.himalayanGreen.withValues(alpha: 0.48),
           width: 1.2,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.2),
-            blurRadius: 16,
+            color: AppColors.himalayanGreen.withValues(alpha: 0.08),
+            blurRadius: 20,
             offset: const Offset(0, 6),
           ),
         ],
@@ -958,7 +980,7 @@ class _RiddleCard extends StatelessWidget {
                             ),
                             decoration: BoxDecoration(
                               color:
-                                  AppColors.deepForest.withValues(alpha: 0.7),
+                                  AppColors.deepForest.withValues(alpha: 0.8),
                               borderRadius: BorderRadius.circular(6),
                               border: Border.all(color: AppColors.subtleBorder),
                             ),
@@ -1006,25 +1028,44 @@ class _HintHeaderRow extends StatelessWidget {
       children: [
         const _SectionHeading(title: 'NEED A LITTLE GUIDANCE?'),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
           decoration: BoxDecoration(
             color: AppColors.mountainPine,
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
               color: remainingHints > 0
-                  ? AppColors.goldenSun.withValues(alpha: 0.4)
-                  : AppColors.mountainMist.withValues(alpha: 0.25),
+                  ? AppColors.goldenSun.withValues(alpha: 0.45)
+                  : AppColors.subtleBorder,
             ),
           ),
-          child: Text(
-            '$remainingHints $hintWord REMAINING',
-            style: AppTypography.smallLabel.copyWith(
-              fontSize: 10,
-              color: remainingHints > 0
-                  ? AppColors.goldenSun
-                  : AppColors.mountainMist,
-              letterSpacing: 0.8,
-            ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (int i = 0; i < HintService.maxHints; i++) ...[
+                Container(
+                  width: 6,
+                  height: 6,
+                  margin: const EdgeInsets.only(right: 4),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: i < remainingHints
+                        ? AppColors.goldenSun
+                        : AppColors.mountainMist.withValues(alpha: 0.35),
+                  ),
+                ),
+              ],
+              const SizedBox(width: 3),
+              Text(
+                '$remainingHints $hintWord REMAINING',
+                style: AppTypography.smallLabel.copyWith(
+                  fontSize: 10,
+                  color: remainingHints > 0
+                      ? AppColors.goldenSun
+                      : AppColors.mountainMist,
+                  letterSpacing: 0.7,
+                ),
+              ),
+            ],
           ),
         ),
       ],
@@ -1058,14 +1099,14 @@ class _RevealHintButton extends StatelessWidget {
       child: OutlinedButton(
         onPressed: (isDisabled || isLoading) ? null : onPressed,
         style: OutlinedButton.styleFrom(
-          backgroundColor: AppColors.mountainPine.withValues(alpha: 0.55),
+          backgroundColor: AppColors.mountainPine,
           foregroundColor: AppColors.goldenSun,
           disabledForegroundColor:
-              AppColors.mountainMist.withValues(alpha: 0.55),
+              AppColors.mountainMist.withValues(alpha: 0.65),
           side: BorderSide(
             color: (isDisabled || isLoading)
-                ? AppColors.mountainMist.withValues(alpha: 0.22)
-                : AppColors.goldenSun.withValues(alpha: 0.55),
+                ? AppColors.subtleBorder
+                : AppColors.goldenSun.withValues(alpha: 0.65),
             width: 1.3,
           ),
           padding: const EdgeInsets.symmetric(vertical: 14),
@@ -1090,7 +1131,7 @@ class _RevealHintButton extends StatelessWidget {
                 Icons.lightbulb_outline_rounded,
                 size: 18,
                 color: isDisabled
-                    ? AppColors.mountainMist.withValues(alpha: 0.55)
+                    ? AppColors.mountainMist.withValues(alpha: 0.65)
                     : AppColors.goldenSun,
               ),
             const SizedBox(width: 8),
@@ -1100,7 +1141,7 @@ class _RevealHintButton extends StatelessWidget {
                 fontSize: 13,
                 letterSpacing: 1.1,
                 color: (isDisabled || isLoading)
-                    ? AppColors.mountainMist.withValues(alpha: 0.65)
+                    ? AppColors.mountainMist.withValues(alpha: 0.7)
                     : AppColors.goldenSun,
               ),
             ),
@@ -1122,10 +1163,10 @@ class _HintCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.mountainPine.withValues(alpha: 0.78),
+        color: AppColors.mountainPine,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: AppColors.goldenSun.withValues(alpha: 0.35),
+          color: AppColors.goldenSun.withValues(alpha: 0.38),
         ),
       ),
       child: Row(
@@ -1152,7 +1193,7 @@ class _HintCard extends StatelessWidget {
               hint.text,
               style: AppTypography.bodyText.copyWith(
                 fontSize: 13.5,
-                color: AppColors.fogWhite.withValues(alpha: 0.92),
+                color: AppColors.fogWhite.withValues(alpha: 0.94),
                 height: 1.45,
               ),
             ),
@@ -1213,7 +1254,7 @@ class _AnswerSection extends StatelessWidget {
             filled: true,
             fillColor: AppColors.mountainPine,
             hintStyle: AppTypography.bodyText.copyWith(
-              color: AppColors.mountainMist.withValues(alpha: 0.75),
+              color: AppColors.mountainMist.withValues(alpha: 0.85),
             ),
             prefixIcon: const Icon(
               Icons.edit_note_rounded,
@@ -1259,51 +1300,71 @@ class _AnswerSection extends StatelessWidget {
           },
         ),
         const SizedBox(height: 14),
-        ElevatedButton(
-          onPressed: canInteract ? onSubmit : null,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.himalayanGreen,
-            disabledBackgroundColor:
-                AppColors.mountainPine.withValues(alpha: 0.7),
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-              side: BorderSide(
-                color: canInteract
-                    ? AppColors.mistySage.withValues(alpha: 0.35)
-                    : AppColors.subtleBorder,
+        Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            gradient: canInteract
+                ? const LinearGradient(
+                    colors: [AppColors.himalayanGreen, AppColors.emeraldDeep],
+                  )
+                : null,
+            boxShadow: canInteract
+                ? [
+                    BoxShadow(
+                      color: AppColors.himalayanGreen.withValues(alpha: 0.3),
+                      blurRadius: 18,
+                      offset: const Offset(0, 6),
+                    ),
+                  ]
+                : null,
+          ),
+          child: ElevatedButton(
+            onPressed: canInteract ? onSubmit : null,
+            style: ElevatedButton.styleFrom(
+              backgroundColor:
+                  canInteract ? Colors.transparent : AppColors.mountainPine,
+              shadowColor: Colors.transparent,
+              disabledBackgroundColor:
+                  AppColors.mountainPine.withValues(alpha: 0.7),
+              padding: const EdgeInsets.symmetric(vertical: 17),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(
+                  color: canInteract
+                      ? AppColors.mistySage.withValues(alpha: 0.45)
+                      : AppColors.subtleBorder,
+                ),
               ),
             ),
-          ),
-          child: isValidating
-              ? Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.2,
-                        color: AppColors.fogWhite,
+            child: isValidating
+                ? Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.2,
+                          color: AppColors.fogWhite,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    Text(
-                      'VALIDATING...',
-                      style: AppTypography.buttonText.copyWith(
-                        letterSpacing: 1.2,
+                      const SizedBox(width: 10),
+                      Text(
+                        'VALIDATING...',
+                        style: AppTypography.buttonText.copyWith(
+                          letterSpacing: 1.2,
+                        ),
                       ),
+                    ],
+                  )
+                : Text(
+                    'SUBMIT ANSWER',
+                    style: AppTypography.buttonText.copyWith(
+                      fontSize: 14,
+                      letterSpacing: 1.5,
                     ),
-                  ],
-                )
-              : Text(
-                  'SUBMIT ANSWER',
-                  style: AppTypography.buttonText.copyWith(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.4,
                   ),
-                ),
+          ),
         ),
       ],
     );
@@ -1332,7 +1393,7 @@ class _MysterySolvedDialogState extends State<_MysterySolvedDialog>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 520),
+      duration: const Duration(milliseconds: 500),
     );
     _scale = Tween<double>(begin: 0.82, end: 1.0).animate(
       CurvedAnimation(parent: _controller, curve: Curves.easeOutBack),
@@ -1363,8 +1424,8 @@ class _MysterySolvedDialogState extends State<_MysterySolvedDialog>
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(24),
               side: BorderSide(
-                color: AppColors.goldenSun.withValues(alpha: 0.55),
-                width: 1.5,
+                color: AppColors.goldenSun.withValues(alpha: 0.65),
+                width: 1.6,
               ),
             ),
             child: Padding(
@@ -1373,20 +1434,26 @@ class _MysterySolvedDialogState extends State<_MysterySolvedDialog>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
-                    width: 72,
-                    height: 72,
+                    width: 74,
+                    height: 74,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: RadialGradient(
                         colors: [
-                          AppColors.goldenSun.withValues(alpha: 0.28),
+                          AppColors.goldenSun.withValues(alpha: 0.3),
                           AppColors.himalayanGreen.withValues(alpha: 0.25),
                         ],
                       ),
                       border: Border.all(
-                        color: AppColors.goldenSun.withValues(alpha: 0.75),
+                        color: AppColors.goldenSun,
                         width: 2,
                       ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.goldenSun.withValues(alpha: 0.28),
+                          blurRadius: 20,
+                        ),
+                      ],
                     ),
                     child: const Icon(
                       Icons.auto_awesome_rounded,
@@ -1416,7 +1483,7 @@ class _MysterySolvedDialogState extends State<_MysterySolvedDialog>
                   ),
                   const SizedBox(height: 16),
                   Container(
-                    width: 48,
+                    width: 56,
                     height: 3,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(2),

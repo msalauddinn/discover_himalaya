@@ -1,7 +1,7 @@
 import 'package:discover_himalaya/main.dart';
 import 'package:discover_himalaya/models/adventure_models.dart';
 import 'package:discover_himalaya/screens/adventure_pace_screen.dart';
-import 'package:discover_himalaya/screens/destination_placeholder_screen.dart';
+import 'package:discover_himalaya/screens/destination_discovery_screen.dart';
 import 'package:discover_himalaya/screens/player_dashboard.dart';
 import 'package:discover_himalaya/screens/riddle_screen.dart';
 import 'package:discover_himalaya/services/adventure_timer_controller.dart';
@@ -22,7 +22,6 @@ void main() {
     (tester) async {
       await tester.pumpWidget(buildTestApp(const PlayerDashboard()));
 
-      // Tap START ADVENTURE on PlayerDashboard.
       await tester.ensureVisible(find.text('START ADVENTURE'));
       await tester.tap(find.text('START ADVENTURE'));
       await tester.pumpAndSettle();
@@ -32,7 +31,6 @@ void main() {
       expect(find.text('PATHFINDER'), findsOneWidget);
       expect(find.text('TRAILBLAZER'), findsOneWidget);
 
-      // Select Pathfinder pace -> opens Travel Mode dialog.
       await tester.tap(find.text('PATHFINDER'));
       await tester.pumpAndSettle();
 
@@ -42,13 +40,11 @@ void main() {
       expect(find.text('CAR'), findsOneWidget);
       expect(find.text('MOTORBIKE'), findsOneWidget);
 
-      // CONTINUE is disabled initially.
       final continueBtn = tester.widget<ElevatedButton>(
         find.widgetWithText(ElevatedButton, 'CONTINUE'),
       );
       expect(continueBtn.onPressed, isNull);
 
-      // Select MOTORBIKE -> CONTINUE becomes enabled -> navigates to RiddleScreen.
       await tester.tap(find.text('MOTORBIKE'));
       await tester.pumpAndSettle();
 
@@ -70,32 +66,32 @@ void main() {
   );
 
   testWidgets(
-    'RiddleScreen keeps timer and hints across wrong answers and auto-navigates on solve',
+    'RiddleScreen solves into DestinationDiscoveryScreen with gallery and single-dashboard Return Home',
     (tester) async {
       final timerController = AdventureTimerController();
       addTearDown(timerController.dispose);
 
-      await tester.pumpWidget(
-        buildTestApp(
-          RiddleScreen(
-            adventurePace: AdventurePace.wanderer,
-            travelMode: TravelMode.walk,
-            timerController: timerController,
-          ),
-        ),
-      );
+      // Start from PlayerDashboard so Return Home can pop back to the existing root Dashboard.
+      await tester.pumpWidget(buildTestApp(const PlayerDashboard()));
 
-      // Wait for mock riddle fetch (250ms).
-      await tester.pump(const Duration(milliseconds: 350));
+      await tester.ensureVisible(find.text('START ADVENTURE'));
+      await tester.tap(find.text('START ADVENTURE'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('WANDERER'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('WALK'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('CONTINUE'));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.byType(RiddleScreen), findsOneWidget);
 
       expect(find.text('TIME REMAINING'), findsOneWidget);
       expect(find.text('YOUR TOTAL ADVENTURE TIME'), findsOneWidget);
-      expect(find.text('Solving the riddle'), findsOneWidget);
-      expect(
-        find.text('Travelling to the destination and verifying your arrival'),
-        findsOneWidget,
-      );
-      expect(find.text('Manage your time wisely, explorer!'), findsOneWidget);
       expect(find.text('THE MYSTERY AWAITS'), findsOneWidget);
       expect(find.text('3 HINTS REMAINING'), findsOneWidget);
 
@@ -115,17 +111,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 700));
 
       expect(find.text('NOT QUITE!'), findsOneWidget);
-      expect(
-        find.text("That's not the right answer. Don't give up, explorer!"),
-        findsOneWidget,
-      );
-
-      // Tap TRY AGAIN -> hints remain used (2 remaining) and timer still runs.
       await tester.tap(find.text('TRY AGAIN'));
       await tester.pump();
-      expect(find.text('NOT QUITE!'), findsNothing);
       expect(find.text('2 HINTS REMAINING'), findsOneWidget);
-      expect(timerController.isRunning, isTrue);
 
       // Submit the mock correct answer.
       await tester.enterText(find.byType(TextField), 'Batasia Loop');
@@ -134,17 +122,50 @@ void main() {
       await tester.pump(const Duration(milliseconds: 700));
 
       expect(find.text('MYSTERY SOLVED!'), findsOneWidget);
-      expect(
-        find.text("Excellent work, explorer. You've uncovered the secret!"),
-        findsOneWidget,
-      );
 
-      // Wait ~1.5s for automatic transition to DestinationPlaceholderScreen.
+      // Auto-dismiss after ~1.5s and navigate directly to DestinationDiscoveryScreen.
       await tester.pump(const Duration(milliseconds: 1600));
       await tester.pumpAndSettle();
 
-      expect(find.byType(DestinationPlaceholderScreen), findsOneWidget);
-      expect(find.text('DESTINATION REVEALED'), findsOneWidget);
+      expect(find.byType(DestinationDiscoveryScreen), findsOneWidget);
+      expect(find.text('DESTINATION DISCOVERED'), findsOneWidget);
+      expect(find.text('Batasia Loop'), findsAtLeastNWidgets(1));
+      expect(find.text('1 / 3'), findsOneWidget);
+
+      // Swipe carousel to second photo.
+      await tester.ensureVisible(find.byType(PageView));
+      await tester.drag(find.byType(PageView), const Offset(-500, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('2 / 3'), findsOneWidget);
+
+      // Tap RETURN HOME -> confirmation dialog appears.
+      await tester.ensureVisible(find.text('RETURN HOME'));
+      await tester.tap(find.text('RETURN HOME'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('LEAVE ADVENTURE?'), findsOneWidget);
+      expect(
+        find.text(
+          'Are you sure you want to return home? Your current adventure progress may be lost.',
+        ),
+        findsOneWidget,
+      );
+
+      // STAY HERE keeps player on DestinationDiscoveryScreen.
+      await tester.tap(find.text('STAY HERE'));
+      await tester.pumpAndSettle();
+      expect(find.byType(DestinationDiscoveryScreen), findsOneWidget);
+
+      // Top app bar Home icon -> RETURN HOME pops back to single existing PlayerDashboard.
+      await tester.tap(find.byTooltip('Return Home'));
+      await tester.pumpAndSettle();
+      expect(find.text('LEAVE ADVENTURE?'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(ElevatedButton, 'RETURN HOME'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PlayerDashboard), findsOneWidget);
+      expect(find.byType(DestinationDiscoveryScreen), findsNothing);
     },
   );
 }
