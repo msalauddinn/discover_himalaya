@@ -1,4 +1,5 @@
 import '../models/adventure_models.dart';
+import 'destination_service.dart';
 
 /// Contract for retrieving the current adventure's riddle.
 ///
@@ -9,6 +10,7 @@ abstract class RiddleService {
   Future<RiddleData> fetchRiddle({
     required AdventurePace pace,
     required TravelMode travelMode,
+    String? targetDestinationId,
   });
 }
 
@@ -45,8 +47,9 @@ abstract class AnswerValidationService {
 
 /// Local mock implementation of [RiddleService].
 ///
-/// Provides a static mock highland riddle (not AI-generated) and intentionally
-/// omits any destination name, coordinates, or answer from the displayed text.
+/// Looks up a predefined mock riddle for [targetDestinationId] (defaulting to
+/// `Batasia Loop` for the initial mission) and intentionally omits destination
+/// names, coordinates, or answers from the returned [RiddleData].
 class MockRiddleService implements RiddleService {
   const MockRiddleService();
 
@@ -54,34 +57,22 @@ class MockRiddleService implements RiddleService {
   Future<RiddleData> fetchRiddle({
     required AdventurePace pace,
     required TravelMode travelMode,
+    String? targetDestinationId,
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 250));
-    return const RiddleData(
-      id: 'mock_riddle_darjeeling_01',
-      regionHint: 'MOCK RIDDLE · NORTH BENGAL HIGHLANDS',
-      riddleText:
-          'I curl like a ribbon up the hillside steep,\n'
-          'Where tiny whistles wake the valley from its sleep.\n'
-          'Around a leafy garden my iron tracks bend twice,\n'
-          'To salute a towering guardian of eternal ice.\n\n'
-          'What landmark awaits you?',
-      isMockData: true,
-    );
+    final entry = targetDestinationId != null
+        ? MockDestinationCatalog.findByDestinationId(targetDestinationId)
+        : null;
+    return entry?.riddle ?? MockDestinationCatalog.entries.first.riddle;
   }
 }
 
 /// Local mock implementation of [HintService].
 ///
-/// Returns three predefined progressive hints from subtle to more revealing
-/// without giving away the answer directly.
+/// Returns three predefined progressive hints matching [riddleId] from subtle
+/// to more revealing without giving away the answer directly.
 class MockHintService implements HintService {
   const MockHintService();
-
-  static const List<String> _predefinedHints = [
-    'Look toward the historic narrow-gauge railway that winds through the misty hills south of town.',
-    'Engineered over a century ago to ease a steep gradient, its tracks spiral around a landscaped garden and a tribute monument.',
-    'Its local name means "airy space", and on clear mornings it offers a sweeping panoramic view of Kanchenjunga.',
-  ];
 
   @override
   Future<HintItem> requestHint({
@@ -89,10 +80,15 @@ class MockHintService implements HintService {
     required int hintNumber,
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 450));
-    final index = (hintNumber - 1).clamp(0, _predefinedHints.length - 1);
+    final entry = MockDestinationCatalog.findByRiddleId(riddleId) ??
+        MockDestinationCatalog.entries.first;
+    final hints = entry.hints.isNotEmpty
+        ? entry.hints
+        : MockDestinationCatalog.entries.first.hints;
+    final index = (hintNumber - 1).clamp(0, hints.length - 1);
     return HintItem(
       number: hintNumber,
-      text: _predefinedHints[index],
+      text: hints[index],
     );
   }
 }
@@ -105,24 +101,22 @@ class MockHintService implements HintService {
 class MockAnswerValidationService implements AnswerValidationService {
   const MockAnswerValidationService();
 
-  static const Set<String> _mockAcceptedAnswers = {
-    'batasia loop',
-    'batasia',
-    'the batasia loop',
-  };
-
   @override
   Future<AnswerValidationResult> validateAnswer({
     required String riddleId,
     required String submittedAnswer,
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 600));
+    final entry = MockDestinationCatalog.findByRiddleId(riddleId) ??
+        MockDestinationCatalog.entries.first;
     final normalized = submittedAnswer
         .trim()
         .toLowerCase()
         .replaceAll(RegExp(r'\s+'), ' ');
+    final isCorrect = entry.acceptedAnswers.contains(normalized);
     return AnswerValidationResult(
-      isCorrect: _mockAcceptedAnswers.contains(normalized),
+      isCorrect: isCorrect,
+      destination: isCorrect ? entry.destination : null,
     );
   }
 }

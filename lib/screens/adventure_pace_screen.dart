@@ -7,10 +7,10 @@ import '../theme/app_typography.dart';
 import '../widgets/travel_mode_dialog.dart';
 import 'riddle_screen.dart';
 
-/// Adventure Pace Selection screen for Discover Himalaya — Misty Highlands theme.
+/// Adventure Pace Selection screen for Discover Himalaya.
 ///
-/// Allows the player to select Wanderer, Pathfinder, or Trailblazer, then
-/// immediately opens the Travel Mode selection dialog before launching [RiddleScreen].
+/// Modern quest-difficulty selection where choosing Wanderer, Pathfinder,
+/// or Trailblazer opens the Travel Mode modal before launching [RiddleScreen].
 class AdventurePaceSelectionScreen extends StatefulWidget {
   const AdventurePaceSelectionScreen({super.key});
 
@@ -69,7 +69,7 @@ class _AdventurePaceSelectionScreenState
         title: Text(
           'ADVENTURE PACE',
           style: AppTypography.cardTitle.copyWith(
-            fontSize: 18,
+            fontSize: 16,
             fontWeight: FontWeight.w800,
             letterSpacing: 2.0,
             color: AppColors.fogWhite,
@@ -80,30 +80,42 @@ class _AdventurePaceSelectionScreenState
         top: false,
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Eyebrow badge
+              // Quest setup step pill
               Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
-                  color: AppColors.mountainPine,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppColors.subtleBorder),
-                ),
-                child: Text(
-                  'STEP 1 OF 2 · TRAIL RHYTHM',
-                  style: AppTypography.smallLabel.copyWith(
-                    color: AppColors.mistySage,
-                    letterSpacing: 1.4,
+                  color: AppColors.himalayanGreen.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: AppColors.himalayanGreen.withValues(alpha: 0.45),
                   ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.flag_outlined,
+                      size: 14,
+                      color: AppColors.mistySage,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      'QUEST SETUP · STEP 1 OF 2',
+                      style: AppTypography.smallLabel.copyWith(
+                        color: AppColors.mistySage,
+                        letterSpacing: 1.3,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 14),
 
-              // Title & subtitle
               Text(
                 'Choose Your Adventure Pace',
                 style: AppTypography.screenTitle.copyWith(
@@ -114,15 +126,16 @@ class _AdventurePaceSelectionScreenState
               Text(
                 'Your pace sets how generous your total adventure countdown will be across both riddle solving and reaching the destination.',
                 style: AppTypography.bodyText.copyWith(
-                  color: AppColors.cloudGrey.withValues(alpha: 0.9),
+                  color: AppColors.cloudGrey,
                 ),
               ),
               const SizedBox(height: 22),
 
-              // Three selectable pace cards
+              // Selectable pace cards
               for (int i = 0; i < AdventurePace.values.length; i++) ...[
                 _AdventurePaceCard(
                   pace: AdventurePace.values[i],
+                  intensityBars: i + 1,
                   isSelected: _selectedPace == AdventurePace.values[i],
                   onTap: () => _onPaceSelected(AdventurePace.values[i]),
                 ),
@@ -130,33 +143,30 @@ class _AdventurePaceSelectionScreenState
                   const SizedBox(height: 14),
               ],
 
-              const SizedBox(height: 22),
+              const SizedBox(height: 20),
 
-              // Helpful info card
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: AppColors.mountainPine.withValues(alpha: 0.6),
+                  color: AppColors.mountainPine,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: AppColors.mountainMist.withValues(alpha: 0.22),
-                  ),
+                  border: Border.all(color: AppColors.subtleBorder),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Icon(
-                      Icons.info_outline_rounded,
-                      size: 20,
-                      color: AppColors.mistySage,
+                      Icons.tips_and_updates_outlined,
+                      size: 19,
+                      color: AppColors.goldenSun,
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        'Tap any pace above to choose your travel mode and begin your expedition.',
+                        'Select a pace above to pick your travel mode and launch the expedition timer.',
                         style: AppTypography.supportingText.copyWith(
-                          color: AppColors.cloudGrey.withValues(alpha: 0.85),
+                          color: AppColors.cloudGrey,
                           height: 1.45,
                         ),
                       ),
@@ -174,11 +184,13 @@ class _AdventurePaceSelectionScreenState
 
 class _AdventurePaceCard extends StatelessWidget {
   final AdventurePace pace;
+  final int intensityBars;
   final bool isSelected;
   final VoidCallback onTap;
 
   const _AdventurePaceCard({
     required this.pace,
+    required this.intensityBars,
     required this.isSelected,
     required this.onTap,
   });
@@ -186,33 +198,43 @@ class _AdventurePaceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
+      duration: const Duration(milliseconds: 190),
       curve: Curves.easeOut,
       decoration: BoxDecoration(
-        color: isSelected
-            ? AppColors.mountainPine
-            : AppColors.mountainPine.withValues(alpha: 0.85),
+        gradient: isSelected
+            ? LinearGradient(
+                colors: [
+                  pace.accentColor.withValues(alpha: 0.16),
+                  AppColors.mountainPine,
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              )
+            : null,
+        color: isSelected ? null : AppColors.mountainPine,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: isSelected
               ? pace.accentColor
-              : AppColors.mountainMist.withValues(alpha: 0.28),
-          width: isSelected ? 1.8 : 1.0,
+              : pace.accentColor.withValues(alpha: 0.25),
+          width: isSelected ? 1.8 : 1.1,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.18),
-            blurRadius: 14,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        boxShadow: isSelected
+            ? [
+                BoxShadow(
+                  color: pace.accentColor.withValues(alpha: 0.16),
+                  blurRadius: 18,
+                  offset: const Offset(0, 6),
+                ),
+              ]
+            : null,
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(20),
-          splashColor: pace.accentColor.withValues(alpha: 0.15),
+          splashColor: pace.accentColor.withValues(alpha: 0.16),
           child: Padding(
             padding: const EdgeInsets.all(18),
             child: Row(
@@ -222,15 +244,15 @@ class _AdventurePaceCard extends StatelessWidget {
                   width: 50,
                   height: 50,
                   decoration: BoxDecoration(
-                    color: pace.accentColor.withValues(alpha: 0.18),
+                    color: pace.accentColor.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
-                      color: pace.accentColor.withValues(alpha: 0.45),
+                      color: pace.accentColor.withValues(alpha: 0.5),
                     ),
                   ),
                   child: Icon(
                     pace.icon,
-                    size: 26,
+                    size: 25,
                     color: pace.accentColor,
                   ),
                 ),
@@ -246,7 +268,6 @@ class _AdventurePaceCard extends StatelessWidget {
                               pace.title,
                               style: AppTypography.cardTitle.copyWith(
                                 fontSize: 16,
-                                fontWeight: FontWeight.w800,
                                 letterSpacing: 1.1,
                                 color: AppColors.fogWhite,
                               ),
@@ -258,17 +279,16 @@ class _AdventurePaceCard extends StatelessWidget {
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color:
-                                  AppColors.deepForest.withValues(alpha: 0.72),
+                              color: pace.accentColor.withValues(alpha: 0.14),
                               borderRadius: BorderRadius.circular(8),
                               border: Border.all(
-                                color: pace.accentColor.withValues(alpha: 0.5),
+                                color: pace.accentColor.withValues(alpha: 0.45),
                               ),
                             ),
                             child: Text(
                               pace.multiplierBadge,
                               style: AppTypography.smallLabel.copyWith(
-                                fontSize: 11,
+                                fontSize: 10.5,
                                 color: pace.accentColor,
                                 letterSpacing: 0.5,
                               ),
@@ -276,31 +296,54 @@ class _AdventurePaceCard extends StatelessWidget {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        pace.subtitle,
-                        style: AppTypography.supportingText.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.mistySage,
-                        ),
+                      const SizedBox(height: 5),
+                      Row(
+                        children: [
+                          Text(
+                            pace.subtitle,
+                            style: AppTypography.supportingText.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: pace.accentColor,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          // Subtle 3-bar challenge meter
+                          Row(
+                            children: List.generate(3, (index) {
+                              final filled = index < intensityBars;
+                              return Container(
+                                width: 10,
+                                height: 4,
+                                margin: const EdgeInsets.only(right: 3),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(2),
+                                  color: filled
+                                      ? pace.accentColor
+                                      : AppColors.mountainMist
+                                          .withValues(alpha: 0.3),
+                                ),
+                              );
+                            }),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 8),
                       Text(
                         pace.description,
                         style: AppTypography.bodyText.copyWith(
                           fontSize: 13,
-                          color: AppColors.cloudGrey.withValues(alpha: 0.88),
+                          color: AppColors.cloudGrey,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
-                const Padding(
-                  padding: EdgeInsets.only(top: 12),
+                const SizedBox(width: 6),
+                Padding(
+                  padding: const EdgeInsets.only(top: 14),
                   child: Icon(
                     Icons.chevron_right_rounded,
-                    color: AppColors.mistySage,
+                    color: pace.accentColor,
                     size: 22,
                   ),
                 ),

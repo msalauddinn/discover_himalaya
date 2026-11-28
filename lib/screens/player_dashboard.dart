@@ -3,14 +3,14 @@ import 'package:material_ui/material_ui.dart';
 import '../main.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
+import '../widgets/leaderboard_coming_soon_dialog.dart';
 import 'adventure_pace_screen.dart';
 import 'settings_screen.dart';
 
-/// Main player hub for Discover Himalaya — Misty Highlands theme.
+/// Main player hub for Discover Himalaya.
 ///
-/// Displays player identity, XP level progress, mission statistics,
-/// achievement badges, sample recent adventures, and the primary
-/// START ADVENTURE action without persistent bottom navigation.
+/// Modern gamified explorer HUD displaying level, XP bar, mission stats,
+/// achievement badges, recent adventures, and the primary START ADVENTURE CTA.
 class PlayerDashboard extends StatefulWidget {
   const PlayerDashboard({super.key});
 
@@ -30,7 +30,6 @@ class _PlayerDashboardState extends State<PlayerDashboard> {
   }
 
   void _onViewAllAchievements() {
-    // TODO: Navigate to AchievementsScreen when implemented.
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -69,54 +68,86 @@ class _PlayerDashboardState extends State<PlayerDashboard> {
 
     return Scaffold(
       backgroundColor: AppColors.deepForest,
-      body: SafeArea(
-        child: Column(
-          children: [
-            _DashboardHeader(onSettingsTap: _openSettings),
-            Expanded(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _PlayerProfileCard(profile: profile),
-                    const SizedBox(height: 16),
-                    _MissionStatsRow(
-                      missionsPlayed: profile.missionsPlayed,
-                      missionsCompleted: profile.missionsCompleted,
-                    ),
-                    const SizedBox(height: 24),
-                    _SectionHeader(
-                      title: 'ACHIEVEMENTS',
-                      actionLabel: 'VIEW ALL',
-                      onActionTap: _onViewAllAchievements,
-                    ),
-                    const SizedBox(height: 12),
-                    _AchievementsStrip(achievements: profile.achievements),
-                    const SizedBox(height: 24),
-                    const _SectionHeader(
-                      title: 'RECENT ADVENTURES',
-                      badgeLabel: 'MOCK DATA',
-                    ),
-                    const SizedBox(height: 12),
-                    _RecentAdventuresList(
-                      adventures: profile.recentAdventures,
-                    ),
-                    const SizedBox(height: 24),
-                    _StartAdventureButton(
-                      isPressed: _isStartPressed,
-                      onPressedChange: (pressed) {
-                        setState(() => _isStartPressed = pressed);
-                      },
-                      onTap: _onStartAdventure,
-                    ),
-                  ],
+      body: Stack(
+        children: [
+          // Subtle top ambient HUD glow
+          Positioned(
+            top: -120,
+            left: -40,
+            right: -40,
+            height: 300,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    colors: [
+                      AppColors.himalayanGreen.withValues(alpha: 0.14),
+                      Colors.transparent,
+                    ],
+                  ),
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+
+          SafeArea(
+            child: Column(
+              children: [
+                _DashboardHeader(onSettingsTap: _openSettings),
+                Expanded(
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _PlayerProfileCard(profile: profile),
+                        const SizedBox(height: 14),
+                        _MissionStatsRow(
+                          missionsPlayed: profile.missionsPlayed,
+                          missionsCompleted: profile.missionsCompleted,
+                        ),
+                        const SizedBox(height: 22),
+                        _StartAdventureButton(
+                          isPressed: _isStartPressed,
+                          onPressedChange: (pressed) {
+                            setState(() => _isStartPressed = pressed);
+                          },
+                          onTap: _onStartAdventure,
+                        ),
+                        const SizedBox(height: 26),
+                        _SectionHeader(
+                          title: 'ACHIEVEMENTS',
+                          actionLabel: 'VIEW ALL',
+                          onActionTap: _onViewAllAchievements,
+                        ),
+                        const SizedBox(height: 12),
+                        _AchievementsStrip(achievements: profile.achievements),
+                        const SizedBox(height: 24),
+                        LeaderboardEntryCard(
+                          description:
+                              'Your journey among fellow explorers starts here.',
+                          showComingSoonBadge: true,
+                          onViewLeaderboardTap: () =>
+                              showLeaderboardComingSoonDialog(context),
+                        ),
+                        const SizedBox(height: 24),
+                        const _SectionHeader(
+                          title: 'RECENT ADVENTURES',
+                          badgeLabel: 'MOCK DATA',
+                        ),
+                        const SizedBox(height: 12),
+                        _RecentAdventuresList(
+                          adventures: profile.recentAdventures,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -134,17 +165,24 @@ class _DashboardHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 12, 8),
+      padding: const EdgeInsets.fromLTRB(20, 12, 16, 8),
       child: Row(
         children: [
           Container(
-            width: 34,
-            height: 34,
+            width: 38,
+            height: 38,
             decoration: BoxDecoration(
-              color: AppColors.mountainPine,
-              borderRadius: BorderRadius.circular(10),
+              gradient: LinearGradient(
+                colors: [
+                  AppColors.himalayanGreen.withValues(alpha: 0.3),
+                  AppColors.mountainPine,
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: AppColors.himalayanGreen.withValues(alpha: 0.45),
+                color: AppColors.himalayanGreen.withValues(alpha: 0.55),
               ),
             ),
             child: const Icon(
@@ -160,7 +198,7 @@ class _DashboardHeader extends StatelessWidget {
                 style: AppTypography.cardTitle.copyWith(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
-                  letterSpacing: 2.0,
+                  letterSpacing: 1.8,
                 ),
                 children: const [
                   TextSpan(
@@ -186,7 +224,7 @@ class _DashboardHeader extends StatelessWidget {
                 side: BorderSide(color: AppColors.subtleBorder),
               ),
             ),
-            icon: const Icon(Icons.settings_outlined, size: 22),
+            icon: const Icon(Icons.settings_outlined, size: 21),
           ),
         ],
       ),
@@ -195,7 +233,7 @@ class _DashboardHeader extends StatelessWidget {
 }
 
 // ============================================================================
-// PLAYER PROFILE CARD
+// PLAYER PROFILE HUD CARD
 // ============================================================================
 
 class _PlayerProfileCard extends StatelessWidget {
@@ -205,21 +243,27 @@ class _PlayerProfileCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final progressPct = (profile.levelProgress * 100).round();
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.mountainPine,
-        borderRadius: BorderRadius.circular(20),
+        gradient: const LinearGradient(
+          colors: [AppColors.elevatedSurface, AppColors.mountainPine],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: AppColors.mountainMist.withValues(alpha: 0.28),
-          width: 1,
+          color: AppColors.himalayanGreen.withValues(alpha: 0.35),
+          width: 1.2,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.22),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
+            color: AppColors.himalayanGreen.withValues(alpha: 0.08),
+            blurRadius: 24,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
@@ -228,31 +272,73 @@ class _PlayerProfileCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              // Circular avatar with first character of player's name
-              Container(
-                width: 58,
-                height: 58,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.himalayanGreen,
-                  border: Border.all(
-                    color: AppColors.goldenSun.withValues(alpha: 0.6),
-                    width: 2,
+              // Avatar with level pill badge
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    width: 60,
+                    height: 60,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: const LinearGradient(
+                        colors: [
+                          AppColors.himalayanGreen,
+                          AppColors.emeraldDeep,
+                        ],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      border: Border.all(
+                        color: AppColors.goldenSun,
+                        width: 2.2,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.goldenSun.withValues(alpha: 0.25),
+                          blurRadius: 12,
+                        ),
+                      ],
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      profile.avatarInitial,
+                      style: AppTypography.screenTitle.copyWith(
+                        fontSize: 24,
+                        color: AppColors.fogWhite,
+                      ),
+                    ),
                   ),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  profile.avatarInitial,
-                  style: AppTypography.screenTitle.copyWith(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.fogWhite,
+                  Positioned(
+                    bottom: -4,
+                    left: 0,
+                    right: 0,
+                    child: Center(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.goldenSun,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          'LVL ${profile.level}',
+                          style: AppTypography.smallLabel.copyWith(
+                            fontSize: 9,
+                            color: AppColors.deepForest,
+                            letterSpacing: 0.6,
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                ],
               ),
               const SizedBox(width: 16),
 
-              // Name & Level title
+              // Name & Rank badge
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -263,7 +349,6 @@ class _PlayerProfileCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.sectionHeading.copyWith(
                         fontSize: 20,
-                        fontWeight: FontWeight.w700,
                         color: AppColors.fogWhite,
                       ),
                     ),
@@ -274,17 +359,18 @@ class _PlayerProfileCard extends StatelessWidget {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.deepForest.withValues(alpha: 0.65),
+                        color: AppColors.deepForest.withValues(alpha: 0.72),
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
-                          color: AppColors.himalayanGreen.withValues(alpha: 0.5),
+                          color: AppColors.mistySage.withValues(alpha: 0.35),
                         ),
                       ),
                       child: Text(
-                        'LEVEL ${profile.level} · ${profile.title}',
+                        profile.title,
                         style: AppTypography.smallLabel.copyWith(
+                          fontSize: 10,
                           color: AppColors.mistySage,
-                          letterSpacing: 1.1,
+                          letterSpacing: 1.3,
                         ),
                       ),
                     ),
@@ -292,75 +378,104 @@ class _PlayerProfileCard extends StatelessWidget {
                 ),
               ),
 
-              // Total XP highlight in Golden Sun
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.auto_awesome_rounded,
-                        size: 16,
-                        color: AppColors.goldenSun,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        '${profile.currentXp}',
-                        style: AppTypography.screenTitle.copyWith(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w800,
+              // Total XP highlight
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: AppColors.goldenSun.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: AppColors.goldenSun.withValues(alpha: 0.4),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.bolt_rounded,
+                          size: 16,
                           color: AppColors.goldenSun,
-                          height: 1.1,
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'TOTAL XP',
-                    style: AppTypography.smallLabel.copyWith(
-                      fontSize: 10,
-                      color: AppColors.warmSand,
-                      letterSpacing: 1.0,
+                        const SizedBox(width: 2),
+                        Text(
+                          '${profile.currentXp}',
+                          style: AppTypography.screenTitle.copyWith(
+                            fontSize: 21,
+                            color: AppColors.goldenSun,
+                            height: 1.05,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 2),
+                    Text(
+                      'TOTAL XP',
+                      style: AppTypography.smallLabel.copyWith(
+                        fontSize: 9,
+                        color: AppColors.warmSand,
+                        letterSpacing: 1.0,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
 
-          const SizedBox(height: 20),
+          const SizedBox(height: 22),
 
-          // XP progress bar toward next level
+          // XP Progress header
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'NEXT LEVEL PROGRESS',
+                'NEXT LEVEL PROGRESS · $progressPct%',
                 style: AppTypography.smallLabel.copyWith(
+                  fontSize: 10,
                   color: AppColors.mistySage,
-                  letterSpacing: 1.0,
+                  letterSpacing: 1.1,
                 ),
               ),
               Text(
                 '${profile.currentXp} / ${profile.nextLevelXp} XP',
                 style: AppTypography.supportingText.copyWith(
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w700,
                   color: AppColors.goldenSun,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: LinearProgressIndicator(
-              value: profile.levelProgress,
-              minHeight: 8,
-              backgroundColor: AppColors.deepForest.withValues(alpha: 0.75),
-              valueColor: const AlwaysStoppedAnimation<Color>(
-                AppColors.goldenSun,
+
+          // Glowing XP progress bar
+          Container(
+            height: 10,
+            decoration: BoxDecoration(
+              color: AppColors.deepForest.withValues(alpha: 0.85),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
+                color: AppColors.mountainMist.withValues(alpha: 0.25),
+              ),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: FractionallySizedBox(
+                  widthFactor: profile.levelProgress,
+                  child: Container(
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [AppColors.himalayanGreen, AppColors.goldenSun],
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
@@ -393,7 +508,6 @@ class _MissionStatsRow extends StatelessWidget {
             value: '$missionsPlayed',
             label: 'Missions Played',
             accentColor: AppColors.mistySage,
-            badgeBgColor: AppColors.himalayanGreen.withValues(alpha: 0.22),
           ),
         ),
         const SizedBox(width: 12),
@@ -401,9 +515,8 @@ class _MissionStatsRow extends StatelessWidget {
           child: _StatCard(
             icon: Icons.emoji_events_outlined,
             value: '$missionsCompleted',
-            label: 'Missions Completed',
+            label: 'Completed',
             accentColor: AppColors.goldenSun,
-            badgeBgColor: AppColors.goldenSun.withValues(alpha: 0.16),
           ),
         ),
       ],
@@ -416,14 +529,12 @@ class _StatCard extends StatelessWidget {
   final String value;
   final String label;
   final Color accentColor;
-  final Color badgeBgColor;
 
   const _StatCard({
     required this.icon,
     required this.value,
     required this.label,
     required this.accentColor,
-    required this.badgeBgColor,
   });
 
   @override
@@ -434,40 +545,44 @@ class _StatCard extends StatelessWidget {
         color: AppColors.mountainPine,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: AppColors.mountainMist.withValues(alpha: 0.25),
+          color: accentColor.withValues(alpha: 0.28),
         ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: badgeBgColor,
-                  borderRadius: BorderRadius.circular(11),
-                ),
-                child: Icon(icon, size: 20, color: accentColor),
-              ),
-              Text(
-                value,
-                style: AppTypography.screenTitle.copyWith(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.fogWhite,
-                ),
-              ),
-            ],
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: accentColor.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, size: 21, color: accentColor),
           ),
-          const SizedBox(height: 12),
-          Text(
-            label,
-            style: AppTypography.supportingText.copyWith(
-              color: AppColors.cloudGrey,
-              fontWeight: FontWeight.w500,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  value,
+                  style: AppTypography.screenTitle.copyWith(
+                    fontSize: 24,
+                    color: AppColors.fogWhite,
+                    height: 1.05,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.supportingText.copyWith(
+                    color: AppColors.cloudGrey,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -554,7 +669,7 @@ class _AchievementsStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 136,
+      height: 134,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
@@ -578,7 +693,7 @@ class _AchievementBadgeCard extends StatelessWidget {
     final unlocked = item.isUnlocked;
 
     return Container(
-      width: 126,
+      width: 130,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: unlocked
@@ -587,9 +702,9 @@ class _AchievementBadgeCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: unlocked
-              ? AppColors.goldenSun.withValues(alpha: 0.45)
-              : AppColors.mountainMist.withValues(alpha: 0.2),
-          width: 1,
+              ? AppColors.goldenSun.withValues(alpha: 0.5)
+              : AppColors.mountainMist.withValues(alpha: 0.22),
+          width: 1.1,
         ),
       ),
       child: Column(
@@ -604,12 +719,12 @@ class _AchievementBadgeCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: unlocked
-                      ? AppColors.goldenSun.withValues(alpha: 0.18)
-                      : AppColors.deepForest.withValues(alpha: 0.65),
+                      ? AppColors.goldenSun.withValues(alpha: 0.16)
+                      : AppColors.deepForest.withValues(alpha: 0.75),
                   border: Border.all(
                     color: unlocked
-                        ? AppColors.goldenSun.withValues(alpha: 0.6)
-                        : AppColors.mountainMist.withValues(alpha: 0.25),
+                        ? AppColors.goldenSun
+                        : AppColors.mountainMist.withValues(alpha: 0.3),
                   ),
                 ),
                 child: Icon(
@@ -617,15 +732,17 @@ class _AchievementBadgeCard extends StatelessWidget {
                   size: 20,
                   color: unlocked
                       ? AppColors.goldenSun
-                      : AppColors.mountainMist.withValues(alpha: 0.6),
+                      : AppColors.mountainMist.withValues(alpha: 0.65),
                 ),
               ),
               Icon(
-                unlocked ? Icons.check_circle_rounded : Icons.lock_outline_rounded,
+                unlocked
+                    ? Icons.verified_rounded
+                    : Icons.lock_outline_rounded,
                 size: 16,
                 color: unlocked
                     ? AppColors.himalayanGreen
-                    : AppColors.mountainMist.withValues(alpha: 0.6),
+                    : AppColors.mountainMist.withValues(alpha: 0.65),
               ),
             ],
           ),
@@ -636,7 +753,6 @@ class _AchievementBadgeCard extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: AppTypography.cardTitle.copyWith(
               fontSize: 13,
-              fontWeight: FontWeight.w600,
               color: unlocked
                   ? AppColors.fogWhite
                   : AppColors.cloudGrey.withValues(alpha: 0.55),
@@ -645,12 +761,13 @@ class _AchievementBadgeCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            unlocked ? 'Unlocked' : 'Locked',
-            style: AppTypography.supportingText.copyWith(
-              fontSize: 11,
+            unlocked ? 'UNLOCKED' : 'LOCKED',
+            style: AppTypography.smallLabel.copyWith(
+              fontSize: 9.5,
               color: unlocked
                   ? AppColors.goldenSun
-                  : AppColors.mountainMist.withValues(alpha: 0.75),
+                  : AppColors.mountainMist.withValues(alpha: 0.8),
+              letterSpacing: 0.8,
             ),
           ),
         ],
@@ -689,6 +806,8 @@ class _RecentAdventureTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final completed = item.isCompleted;
+    final statusColor =
+        completed ? AppColors.himalayanGreen : AppColors.terracotta;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -696,7 +815,7 @@ class _RecentAdventureTile extends StatelessWidget {
         color: AppColors.mountainPine,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: AppColors.mountainMist.withValues(alpha: 0.22),
+          color: AppColors.mountainMist.withValues(alpha: 0.28),
         ),
       ),
       child: Row(
@@ -705,17 +824,18 @@ class _RecentAdventureTile extends StatelessWidget {
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: completed
-                  ? AppColors.himalayanGreen.withValues(alpha: 0.24)
-                  : AppColors.terracotta.withValues(alpha: 0.18),
+              color: statusColor.withValues(alpha: 0.16),
               borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: statusColor.withValues(alpha: 0.35),
+              ),
             ),
             child: Icon(
               completed
                   ? Icons.flag_rounded
                   : Icons.pause_circle_outline_rounded,
               size: 20,
-              color: completed ? AppColors.mistySage : AppColors.terracotta,
+              color: statusColor,
             ),
           ),
           const SizedBox(width: 14),
@@ -738,7 +858,7 @@ class _RecentAdventureTile extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.supportingText.copyWith(
-                    color: AppColors.mistySage.withValues(alpha: 0.85),
+                    color: AppColors.cloudGrey.withValues(alpha: 0.8),
                   ),
                 ),
               ],
@@ -761,18 +881,14 @@ class _RecentAdventureTile extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
-                  color: completed
-                      ? AppColors.himalayanGreen.withValues(alpha: 0.25)
-                      : AppColors.terracotta.withValues(alpha: 0.2),
+                  color: statusColor.withValues(alpha: 0.18),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
                   completed ? 'Completed' : 'Abandoned',
                   style: AppTypography.smallLabel.copyWith(
                     fontSize: 10,
-                    color: completed
-                        ? AppColors.mistySage
-                        : AppColors.terracotta,
+                    color: statusColor,
                     letterSpacing: 0.3,
                   ),
                 ),
@@ -806,46 +922,51 @@ class _StartAdventureButton extends StatelessWidget {
       scale: isPressed ? 0.97 : 1.0,
       duration: const Duration(milliseconds: 120),
       curve: Curves.easeOut,
-      child: Material(
-        color: AppColors.himalayanGreen,
-        borderRadius: BorderRadius.circular(16),
-        elevation: 0,
-        child: InkWell(
-          onTap: onTap,
-          onTapDown: (_) => onPressedChange(true),
-          onTapUp: (_) => onPressedChange(false),
-          onTapCancel: () => onPressedChange(false),
-          borderRadius: BorderRadius.circular(16),
-          splashColor: AppColors.fogWhite.withValues(alpha: 0.12),
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(vertical: 18),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: AppColors.mistySage.withValues(alpha: 0.3),
-                width: 1,
-              ),
+      child: Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          gradient: const LinearGradient(
+            colors: [AppColors.himalayanGreen, AppColors.emeraldDeep],
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.himalayanGreen.withValues(alpha: 0.34),
+              blurRadius: 20,
+              offset: const Offset(0, 7),
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(
-                  Icons.explore_rounded,
-                  color: AppColors.fogWhite,
-                  size: 22,
-                ),
-                const SizedBox(width: 10),
-                Text(
-                  'START ADVENTURE',
-                  style: AppTypography.buttonText.copyWith(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
+          ],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            onTapDown: (_) => onPressedChange(true),
+            onTapUp: (_) => onPressedChange(false),
+            onTapCancel: () => onPressedChange(false),
+            borderRadius: BorderRadius.circular(18),
+            splashColor: AppColors.fogWhite.withValues(alpha: 0.14),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 18),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(
+                    Icons.explore_rounded,
                     color: AppColors.fogWhite,
-                    letterSpacing: 1.4,
+                    size: 22,
                   ),
-                ),
-              ],
+                  const SizedBox(width: 10),
+                  Text(
+                    'START ADVENTURE',
+                    style: AppTypography.buttonText.copyWith(
+                      fontSize: 15,
+                      color: AppColors.fogWhite,
+                      letterSpacing: 1.5,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

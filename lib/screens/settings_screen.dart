@@ -393,7 +393,7 @@ class _SettingsScreenState extends State<SettingsScreen>
         title: Text(
           'SETTINGS',
           style: AppTypography.cardTitle.copyWith(
-            fontSize: 18,
+            fontSize: 16,
             fontWeight: FontWeight.w800,
             letterSpacing: 2.0,
             color: AppColors.fogWhite,
