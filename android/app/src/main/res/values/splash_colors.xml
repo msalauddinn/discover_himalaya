@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Discover Himalaya dark-expedition palette (matches AppColors) -->
+    <color name="splash_background">#0B1118</color>
+    <color name="splash_crest_core">#141F2B</color>
+    <color name="splash_emerald">#10B981</color>
+    <color name="splash_misty_sage">#5EEAD4</color>
+    <color name="splash_snow_white">#F4F7FA</color>
+    <color name="splash_golden_sun">#FFB800</color>
+</resources>
