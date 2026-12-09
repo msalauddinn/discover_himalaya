@@ -16,90 +16,76 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen>
-    with TickerProviderStateMixin {
+    with SingleTickerProviderStateMixin {
   Timer? _navTimer;
 
-  late final AnimationController _logoController;
+  late final AnimationController _entranceController;
   late final Animation<double> _logoScale;
   late final Animation<double> _logoFade;
-
-  late final AnimationController _titleController;
   late final Animation<double> _titleFade;
   late final Animation<Offset> _titleSlide;
-
-  late final AnimationController _taglineController;
   late final Animation<double> _taglineFade;
-
-  late final AnimationController _lineController;
   late final Animation<double> _lineWidth;
 
   @override
   void initState() {
     super.initState();
     _initAnimations();
-    _runAnimations();
+    _entranceController.forward();
     _navTimer = Timer(const Duration(seconds: 2), _navigateToOnboarding);
   }
 
   void _initAnimations() {
-    _logoController = AnimationController(
+    // Synchronize the entire staggered entrance on a single 1.2s timeline so
+    // the crest is visible on frame 1 and all text reaches 1.0 opacity cleanly
+    // well before the 2-second transition to OnboardingScreen.
+    _entranceController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 850),
+      duration: const Duration(milliseconds: 1200),
     );
-    _logoScale = Tween<double>(begin: 0.65, end: 1.0).animate(
-      CurvedAnimation(parent: _logoController, curve: Curves.easeOutBack),
-    );
-    _logoFade = Tween<double>(begin: 0.0, end: 1.0).animate(
+
+    _logoScale = Tween<double>(begin: 0.90, end: 1.0).animate(
       CurvedAnimation(
-        parent: _logoController,
-        curve: const Interval(0.0, 0.7, curve: Curves.easeIn),
+        parent: _entranceController,
+        curve: const Interval(0.0, 0.50, curve: Curves.easeOutBack),
+      ),
+    );
+    _logoFade = Tween<double>(begin: 0.90, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _entranceController,
+        curve: const Interval(0.0, 0.45, curve: Curves.easeOut),
       ),
     );
 
-    _titleController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 650),
-    );
     _titleFade = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _titleController, curve: Curves.easeOut),
+      CurvedAnimation(
+        parent: _entranceController,
+        curve: const Interval(0.18, 0.62, curve: Curves.easeOut),
+      ),
     );
     _titleSlide = Tween<Offset>(
-      begin: const Offset(0, 0.22),
+      begin: const Offset(0, 0.20),
       end: Offset.zero,
     ).animate(
-      CurvedAnimation(parent: _titleController, curve: Curves.easeOut),
+      CurvedAnimation(
+        parent: _entranceController,
+        curve: const Interval(0.18, 0.62, curve: Curves.easeOut),
+      ),
     );
 
-    _taglineController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 550),
-    );
-    _taglineFade = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _taglineController, curve: Curves.easeIn),
-    );
-
-    _lineController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 480),
-    );
     _lineWidth = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _lineController, curve: Curves.easeOut),
+      CurvedAnimation(
+        parent: _entranceController,
+        curve: const Interval(0.40, 0.78, curve: Curves.easeOut),
+      ),
     );
-  }
 
-  Future<void> _runAnimations() async {
-    await Future<void>.delayed(const Duration(milliseconds: 120));
-    if (!mounted) return;
-    await _logoController.forward();
-    if (!mounted) return;
-    await Future<void>.delayed(const Duration(milliseconds: 60));
-    if (!mounted) return;
-    await _titleController.forward();
-    if (!mounted) return;
-    _lineController.forward();
-    await Future<void>.delayed(const Duration(milliseconds: 100));
-    if (!mounted) return;
-    await _taglineController.forward();
+    _taglineFade = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _entranceController,
+        curve: const Interval(0.48, 0.90, curve: Curves.easeOut),
+      ),
+    );
   }
 
   void _navigateToOnboarding() {
@@ -124,16 +110,15 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   void dispose() {
     _navTimer?.cancel();
-    _logoController.dispose();
-    _titleController.dispose();
-    _taglineController.dispose();
-    _lineController.dispose();
+    _entranceController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
+    final crestSize = (size.width * 0.36)
+        .clamp(112.0, (size.height * 0.22).clamp(112.0, 168.0));
 
     return Scaffold(
       backgroundColor: AppColors.deepForest,
@@ -158,109 +143,138 @@ class _SplashScreenState extends State<SplashScreen>
           ),
 
           SafeArea(
-            child: Column(
-              children: [
-                const Spacer(flex: 3),
-
-                // Glowing mountain crest emblem
-                FadeTransition(
-                  opacity: _logoFade,
-                  child: ScaleTransition(
-                    scale: _logoScale,
-                    child: _QuestCrestEmblem(
-                      size: (size.width * 0.36).clamp(124.0, 168.0),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                return SingleChildScrollView(
+                  physics: const ClampingScrollPhysics(),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: constraints.maxHeight,
+                      minWidth: constraints.maxWidth,
                     ),
-                  ),
-                ),
+                    child: IntrinsicHeight(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        child: Column(
+                          children: [
+                            const Spacer(flex: 3),
 
-                SizedBox(height: size.height * 0.045),
+                            // Glowing mountain crest emblem
+                            FadeTransition(
+                              opacity: _logoFade,
+                              child: ScaleTransition(
+                                scale: _logoScale,
+                                child: _QuestCrestEmblem(size: crestSize),
+                              ),
+                            ),
 
-                // App name
-                FadeTransition(
-                  opacity: _titleFade,
-                  child: SlideTransition(
-                    position: _titleSlide,
-                    child: const _AppName(),
-                  ),
-                ),
+                            SizedBox(height: (size.height * 0.045).clamp(18.0, 40.0)),
 
-                SizedBox(height: size.height * 0.018),
+                            // App name
+                            FadeTransition(
+                              opacity: _titleFade,
+                              child: SlideTransition(
+                                position: _titleSlide,
+                                child: const _AppName(),
+                              ),
+                            ),
 
-                // Glowing divider bar
-                AnimatedBuilder(
-                  animation: _lineWidth,
-                  builder: (_, _) => Center(
-                    child: Container(
-                      width: size.width * 0.32 * _lineWidth.value,
-                      height: 2,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(2),
-                        gradient: LinearGradient(
-                          colors: [
-                            AppColors.himalayanGreen.withValues(alpha: 0.0),
-                            AppColors.mistySage,
-                            AppColors.goldenSun,
-                            AppColors.himalayanGreen.withValues(alpha: 0.0),
+                            SizedBox(height: (size.height * 0.018).clamp(10.0, 20.0)),
+
+                            // Glowing divider bar
+                            AnimatedBuilder(
+                              animation: _lineWidth,
+                              builder: (_, _) => Center(
+                                child: Container(
+                                  width: size.width * 0.32 * _lineWidth.value,
+                                  height: 2,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(2),
+                                    gradient: LinearGradient(
+                                      colors: [
+                                        AppColors.himalayanGreen
+                                            .withValues(alpha: 0.0),
+                                        AppColors.mistySage,
+                                        AppColors.goldenSun,
+                                        AppColors.himalayanGreen
+                                            .withValues(alpha: 0.0),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+
+                            SizedBox(height: (size.height * 0.02).clamp(12.0, 22.0)),
+
+                            // Tagline
+                            FadeTransition(
+                              opacity: _taglineFade,
+                              child: const _Tagline(),
+                            ),
+
+                            const Spacer(flex: 4),
+
+                            // Subtle HUD quest boot footer
+                            FadeTransition(
+                              opacity: _taglineFade,
+                              child: Padding(
+                                padding: const EdgeInsets.only(bottom: 28, top: 16),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 7,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.mountainPine
+                                        .withValues(alpha: 0.85),
+                                    borderRadius: BorderRadius.circular(20),
+                                    border: Border.all(
+                                      color: AppColors.mountainMist
+                                          .withValues(alpha: 0.38),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Container(
+                                        width: 6,
+                                        height: 6,
+                                        decoration: const BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: AppColors.himalayanGreen,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Flexible(
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: Text(
+                                            'DARJEELING · NORTH BENGAL',
+                                            maxLines: 1,
+                                            softWrap: false,
+                                            style: AppTypography.smallLabel
+                                                .copyWith(
+                                              fontSize: 11,
+                                              color: AppColors.fogWhite
+                                                  .withValues(alpha: 0.90),
+                                              letterSpacing: 1.8,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
                           ],
                         ),
                       ),
                     ),
                   ),
-                ),
-
-                SizedBox(height: size.height * 0.02),
-
-                // Tagline
-                FadeTransition(
-                  opacity: _taglineFade,
-                  child: const _Tagline(),
-                ),
-
-                const Spacer(flex: 4),
-
-                // Subtle HUD quest boot footer
-                FadeTransition(
-                  opacity: _taglineFade,
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 32),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.mountainPine.withValues(alpha: 0.75),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: AppColors.mountainMist.withValues(alpha: 0.3),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 6,
-                            height: 6,
-                            decoration: const BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: AppColors.himalayanGreen,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            'DARJEELING · NORTH BENGAL',
-                            style: AppTypography.smallLabel.copyWith(
-                              fontSize: 10,
-                              color: AppColors.cloudGrey,
-                              letterSpacing: 2.0,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+                );
+              },
             ),
           ),
         ],
@@ -373,27 +387,34 @@ class _AppName extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Text(
-          'DISCOVER',
-          style: AppTypography.heroHeading.copyWith(
-            fontSize: 30,
-            letterSpacing: 7,
-            height: 1.15,
-            color: AppColors.fogWhite,
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Column(
+        children: [
+          Text(
+            'DISCOVER',
+            maxLines: 1,
+            softWrap: false,
+            style: AppTypography.heroHeading.copyWith(
+              fontSize: 30,
+              letterSpacing: 7,
+              height: 1.15,
+              color: AppColors.fogWhite,
+            ),
           ),
-        ),
-        Text(
-          'HIMALAYA',
-          style: AppTypography.heroHeading.copyWith(
-            fontSize: 30,
-            letterSpacing: 7,
-            height: 1.15,
-            color: AppColors.himalayanGreen,
+          Text(
+            'HIMALAYA',
+            maxLines: 1,
+            softWrap: false,
+            style: AppTypography.heroHeading.copyWith(
+              fontSize: 30,
+              letterSpacing: 7,
+              height: 1.15,
+              color: AppColors.himalayanGreen,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -403,12 +424,19 @@ class _Tagline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      'EXPLORE  ·  SOLVE  ·  DISCOVER',
-      style: AppTypography.smallLabel.copyWith(
-        fontSize: 11,
-        color: AppColors.mistySage,
-        letterSpacing: 3.0,
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(
+        'EXPLORE  ·  SOLVE  ·  DISCOVER',
+        maxLines: 1,
+        softWrap: false,
+        textAlign: TextAlign.center,
+        style: AppTypography.smallLabel.copyWith(
+          fontSize: 11,
+          color: AppColors.mistySage,
+          letterSpacing: 2.6,
+          height: 1.25,
+        ),
       ),
     );
   }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,19 +10,10 @@ import 'screens/splash_screen.dart';
 import 'theme/app_colors.dart';
 import 'theme/app_typography.dart';
 
-Future<void> main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Lock to portrait orientation.
-  await SystemChrome.setPreferredOrientations([
-    DeviceOrientation.portraitUp,
-    DeviceOrientation.portraitDown,
-  ]);
-
-  // Immersive sticky: hides status bar and navigation bar.
-  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-
-  // Make system bars transparent so splash colours bleed edge-to-edge.
+  // Make system bars transparent immediately so splash colours bleed edge-to-edge.
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
@@ -31,8 +23,18 @@ Future<void> main() async {
     ),
   );
 
+  // Configure orientation, immersive mode, and local store without blocking
+  // Flutter's first frame so the native launch screen transitions promptly.
+  unawaited(
+    SystemChrome.setPreferredOrientations([
+      DeviceOrientation.portraitUp,
+      DeviceOrientation.portraitDown,
+    ]),
+  );
+  unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky));
+
   final playerStore = PlayerStore();
-  await playerStore.initialize();
+  unawaited(playerStore.initialize());
 
   runApp(DiscoverHimalayaApp(playerStore: playerStore));
 }
